@@ -5,6 +5,7 @@ import morgan from "morgan";
 import cookieParser from "cookie-parser";
 
 import authRoutes from "./routes/auth.routes.js";
+import userRoutes from "./routes/user.routes.js";
 
 const app = express();
 
@@ -18,9 +19,10 @@ app.use(express.json());
 app.use(cookieParser());
 
 // =======================
-// Routes
+// API Routes
 // =======================
 app.use("/api/auth", authRoutes);
+app.use("/api/users", userRoutes);
 
 // =======================
 // Test Route

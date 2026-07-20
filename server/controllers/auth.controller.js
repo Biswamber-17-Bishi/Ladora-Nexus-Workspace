@@ -1,5 +1,6 @@
 import bcrypt from "bcrypt";
 import User from "../models/User.js";
+import generateToken from "../utils/generateToken.js";
 
 // ==========================
 // Register User
@@ -45,7 +46,6 @@ export const register = async (req, res) => {
         email: user.email,
       },
     });
-
   } catch (error) {
     console.error(error);
 
@@ -91,17 +91,20 @@ export const login = async (req, res) => {
       });
     }
 
+    // Generate JWT Token
+    const token = generateToken(user._id);
+
     // Login success
     return res.status(200).json({
       success: true,
       message: "Login successful",
+      token,
       user: {
         id: user._id,
         fullName: user.fullName,
         email: user.email,
       },
     });
-
   } catch (error) {
     console.error(error);
 
