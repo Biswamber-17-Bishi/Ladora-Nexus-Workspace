@@ -1,0 +1,45 @@
+import { GoogleGenAI } from "@google/genai";
+
+const ai = new GoogleGenAI({
+  apiKey: process.env.GEMINI_API_KEY,
+});
+
+export const generateCoverLetter = async ({
+  company,
+  jobTitle,
+  jobDescription,
+  resume,
+}) => {
+  const prompt = `
+You are a professional HR recruiter and resume writer.
+
+Write a professional cover letter using the information below.
+
+Company:
+${company}
+
+Job Title:
+${jobTitle}
+
+Job Description:
+${jobDescription}
+
+Candidate Resume:
+${JSON.stringify(resume, null, 2)}
+
+Rules:
+- Professional tone.
+- Around 300–500 words.
+- Mention candidate's relevant skills and experience.
+- Tailor it for the company and job.
+- Do not use markdown.
+- Return only the cover letter text.
+`;
+
+  const response = await ai.models.generateContent({
+    model: "gemini-2.5-flash",
+    contents: prompt,
+  });
+
+  return response.text.trim();
+};

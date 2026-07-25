@@ -1,31 +1,180 @@
+/* ===============================
+   Google Font
+================================= */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap");
+
+/* ===============================
+   Tailwind CSS
+================================= */
 @import "tailwindcss";
 
-/* ---------- Theme ---------- */
-
+/* ===============================
+   Theme Variables
+================================= */
 :root {
-  --background: #0f172a;
-  --surface: #1e293b;
-  --primary: #2563eb;
-  --secondary: #7c3aed;
+  --background: #020617;
+  --background-secondary: #0f172a;
+
+  --surface: rgba(15, 23, 42, 0.75);
+  --surface-hover: rgba(30, 41, 59, 0.9);
+
+  --primary: #3b82f6;
+  --primary-hover: #2563eb;
+
+  --secondary: #8b5cf6;
+
+  --success: #22c55e;
+  --danger: #ef4444;
+  --warning: #f59e0b;
+
   --text: #f8fafc;
+  --text-secondary: #cbd5e1;
   --muted: #94a3b8;
+
+  --border: rgba(255, 255, 255, 0.08);
+
+  --shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+
+  --radius: 18px;
+
+  --transition: all 0.3s ease;
 }
 
-* {
+/* ===============================
+   Reset
+================================= */
+
+*,
+*::before,
+*::after {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
 }
+
+/* ===============================
+   Base
+================================= */
 
 html,
 body,
 #root {
   width: 100%;
   min-height: 100%;
-  background: var(--background);
+}
+
+body {
+  font-family: "Inter", sans-serif;
   color: var(--text);
-  font-family:
-    Inter,
-    system-ui,
-    sans-serif;
+
+  background:
+    radial-gradient(circle at top left, #1d4ed8 0%, transparent 35%),
+    radial-gradient(circle at bottom right, #6d28d9 0%, transparent 30%),
+    linear-gradient(135deg, #020617, #0f172a);
+
+  background-attachment: fixed;
+
+  overflow-x: hidden;
+
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ===============================
+   Selection
+================================= */
+
+::selection {
+  background: var(--primary);
+  color: white;
+}
+
+/* ===============================
+   Scrollbar
+================================= */
+
+::-webkit-scrollbar {
+  width: 9px;
+}
+
+::-webkit-scrollbar-track {
+  background: #020617;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #334155;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #475569;
+}
+
+/* ===============================
+   Links
+================================= */
+
+a {
+  text-decoration: none;
+  color: inherit;
+}
+
+/* ===============================
+   Buttons
+================================= */
+
+button {
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ===============================
+   Inputs
+================================= */
+
+input,
+textarea,
+select {
+  font-family: inherit;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  outline: none;
+}
+
+/* ===============================
+   Glass Effect
+================================= */
+
+.glass {
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: var(--shadow);
+}
+
+/* ===============================
+   Fade Animation
+================================= */
+
+.fade-in {
+  animation: fadeIn 0.5s ease;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }

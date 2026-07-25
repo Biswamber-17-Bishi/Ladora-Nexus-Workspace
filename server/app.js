@@ -6,6 +6,22 @@ import cookieParser from "cookie-parser";
 
 import authRoutes from "./routes/auth.routes.js";
 import userRoutes from "./routes/user.routes.js";
+import chatRoutes from "./routes/chat.routes.js";
+import pdfRoutes from "./routes/pdf.routes.js";
+import translatorRoutes from "./routes/translator.routes.js";
+import imageRoutes from "./routes/image.routes.js";
+
+import resumeRoutes from "./routes/resume.routes.js";
+import resumeAIRoutes from "./routes/resumeAI.routes.js";
+import resumeTemplateRoutes from "./routes/resumeTemplate.routes.js";
+import resumePreviewRoutes from "./routes/resumePreview.routes.js";
+import resumeDownloadRoutes from "./routes/resumeDownload.routes.js";
+
+// Email AI Routes
+import emailAIRoutes from "./routes/emailAI.routes.js";
+
+// Voice Assistant Routes
+import voiceRoutes from "./routes/voice.routes.js";
 
 const app = express();
 
@@ -13,19 +29,66 @@ const app = express();
 // Middlewares
 // =======================
 app.use(cors());
-app.use(helmet());
+
+app.use(
+  helmet({
+    contentSecurityPolicy: false,
+    crossOriginEmbedderPolicy: false,
+    crossOriginResourcePolicy: false,
+  })
+);
+
 app.use(morgan("dev"));
 app.use(express.json());
 app.use(cookieParser());
+
+// =======================
+// Static Files
+// =======================
+app.use("/uploads", express.static("uploads"));
 
 // =======================
 // API Routes
 // =======================
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
+app.use("/api/chat", chatRoutes);
+app.use("/api/pdf", pdfRoutes);
+app.use("/api/translator", translatorRoutes);
+app.use("/api/image", imageRoutes);
 
 // =======================
-// Test Route
+// Email AI Routes
+// =======================
+app.use("/api/email", emailAIRoutes);
+
+// =======================
+// Voice Assistant Routes
+// =======================
+app.use("/api/voice", voiceRoutes);
+
+// =======================
+// Resume Routes
+// Specific routes first
+// =======================
+
+// Resume AI Routes
+app.use("/api/resume/ai", resumeAIRoutes);
+
+// Resume Template Routes
+app.use("/api/resume/templates", resumeTemplateRoutes);
+
+// Resume Preview Routes
+app.use("/api/resume/preview", resumePreviewRoutes);
+
+// Resume Download Routes
+app.use("/api/resume/download", resumeDownloadRoutes);
+
+// General Resume Routes
+app.use("/api/resume", resumeRoutes);
+
+// =======================
+// Root Route
 // =======================
 app.get("/", (req, res) => {
   res.status(200).json({
