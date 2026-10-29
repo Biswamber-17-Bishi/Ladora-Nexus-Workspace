@@ -131,7 +131,7 @@ export default function ImageAIPage() {
     setPreviewImage(URL.createObjectURL(file));
   };
   return (
-    <div className="min-h-screen bg-slate-950 text-white p-8">
+    <div className="text-white">
 
       <div className="max-w-7xl mx-auto">
 

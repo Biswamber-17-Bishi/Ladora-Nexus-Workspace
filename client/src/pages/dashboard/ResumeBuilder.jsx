@@ -193,7 +193,7 @@ export default function ResumeBuilder() {
         <div className="grid grid-cols-12 gap-6">
 
           {/* Left Panel */}
-          <div className="col-span-4 space-y-6">
+          <div className="col-span-12 space-y-6 lg:col-span-4">
 
             <div className="rounded-3xl border border-slate-800 bg-slate-900 p-6">
               <TemplateSelector
@@ -254,7 +254,7 @@ export default function ResumeBuilder() {
           </div>
 
           {/* Right Panel */}
-          <div className="col-span-8 space-y-6">
+          <div className="col-span-12 space-y-6 lg:col-span-8">
 
             <div className="rounded-3xl border border-slate-800 bg-slate-900 p-6">
               <ResumeTemplatePreview

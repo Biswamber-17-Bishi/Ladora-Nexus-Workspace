@@ -6,6 +6,8 @@ import {
   User,
   Plus,
   Trash2,
+  PanelLeft,
+  X,
 } from "lucide-react";
 
 import {
@@ -25,6 +27,7 @@ export default function AIChat() {
   const [chats, setChats] = useState([]);
 
   const [selectedChat, setSelectedChat] = useState(null);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const bottomRef = useRef(null);
 
@@ -186,15 +189,23 @@ export default function AIChat() {
 
   return (
     <div className="flex h-[calc(100vh-80px)] bg-slate-950 text-white">
-      {/* Sidebar */}
-      <aside className="w-72 border-r border-white/10 bg-slate-900/60 backdrop-blur-xl">
-        <div className="border-b border-white/10 p-5">
+      {/* Sidebar: inline on lg+, off-canvas drawer below */}
+      <aside className="fixed inset-y-0 left-0 z-40 w-72 -translate-x-full overflow-y-auto border-r border-white/10 bg-slate-900/95 backdrop-blur-xl transition-transform duration-200 lg:static lg:z-auto lg:translate-x-0 lg:bg-slate-900/60">
+        <div className="flex items-center justify-between border-b border-white/10 p-5">
           <button
             onClick={handleNewChat}
             className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 px-4 py-3 font-semibold"
           >
             <Plus size={18} />
             New Chat
+          </button>
+
+          <button
+            onClick={() => setSidebarOpen(false)}
+            aria-label="Close chat list"
+            className="ml-3 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white lg:hidden"
+          >
+            <X size={18} />
           </button>
         </div>
 
@@ -203,7 +214,7 @@ export default function AIChat() {
             Recent Chats
           </p>
 
-          <div className="space-y-2">
+          <div className="max-h-[60vh] space-y-2 overflow-y-auto pr-1">
             {chats.map((chat) => (
               <button
                 key={chat._id}
@@ -231,19 +242,37 @@ export default function AIChat() {
         </div>
       </aside>
 
+      {/* Backdrop (mobile only) */}
+      {sidebarOpen && (
+        <div
+          onClick={() => setSidebarOpen(false)}
+          className="fixed inset-0 z-30 bg-black/50 lg:hidden"
+        />
+      )}
+
       {/* Main */}
       <div className="flex flex-1 flex-col">
 
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-white/10 bg-slate-900/50 px-8 py-5">
-          <div>
-            <h2 className="text-2xl font-bold">
-              {selectedChat?.title || "AI Chat Assistant"}
-            </h2>
+        <div className="flex items-center justify-between border-b border-white/10 bg-slate-900/50 px-4 py-5 sm:px-8">
+          <div className="flex min-w-0 items-center gap-3">
+            <button
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Open chat list"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white lg:hidden"
+            >
+              <PanelLeft size={18} />
+            </button>
 
-            <p className="text-sm text-slate-400">
-              Powered by Gemini AI
-            </p>
+            <div className="min-w-0">
+              <h2 className="truncate text-2xl font-bold">
+                {selectedChat?.title || "AI Chat Assistant"}
+              </h2>
+
+              <p className="truncate text-sm text-slate-400">
+                Powered by Gemini AI
+              </p>
+            </div>
           </div>
 
           <div className="flex items-center gap-2 rounded-full bg-blue-500/10 px-4 py-2 text-cyan-300">
