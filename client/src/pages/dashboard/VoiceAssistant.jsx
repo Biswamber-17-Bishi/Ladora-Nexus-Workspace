@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import toast, { Toaster } from "react-hot-toast";
+import toast from "react-hot-toast";
 import {
   Mic,
   MicOff,
@@ -307,8 +307,6 @@ export default function VoiceAssistant() {
 
   return (
     <>
-      <Toaster position="top-right" />
-
       <div className="space-y-6">
 
         {/* ==========================

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { User, Mail, Lock, ArrowRight, Sparkles } from "lucide-react";
 import { motion } from "framer-motion";
-import toast, { Toaster } from "react-hot-toast";
+import toast from "react-hot-toast";
 
 import { registerUser } from "../../services/authService";
 import Logo from "../../components/ui/Logo";
@@ -42,7 +42,6 @@ export default function Register() {
 
   return (
     <>
-      <Toaster position="top-right" />
       <div className="relative min-h-screen overflow-hidden bg-[#050816]">
         <div className="absolute -right-16 top-0 h-[340px] w-[340px] rounded-full bg-violet-600/20 blur-[140px]" />
         <div className="absolute bottom-0 left-0 h-[320px] w-[320px] rounded-full bg-blue-600/20 blur-[140px]" />

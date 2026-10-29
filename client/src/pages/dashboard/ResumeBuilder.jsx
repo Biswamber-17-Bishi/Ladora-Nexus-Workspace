@@ -1,5 +1,5 @@
 import { useState } from "react";
-import toast, { Toaster } from "react-hot-toast";
+import toast from "react-hot-toast";
 
 import TemplateSelector from "../../components/resume/TemplateSelector";
 import PersonalInfo from "../../components/resume/PersonalInfo";
@@ -150,8 +150,6 @@ export default function ResumeBuilder() {
 
   return (
     <>
-      <Toaster position="top-right" />
-
       <div className="space-y-6">
 
         {/* Header */}

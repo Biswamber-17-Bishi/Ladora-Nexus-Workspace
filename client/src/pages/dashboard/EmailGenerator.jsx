@@ -1,5 +1,5 @@
 import { useState } from "react";
-import toast, { Toaster } from "react-hot-toast";
+import toast from "react-hot-toast";
 import {
   Mail,
   Sparkles,
@@ -153,8 +153,6 @@ export default function EmailGenerator() {
 
   return (
     <>
-      <Toaster position="top-right" />
-
       <div className="space-y-6">
         {/* ==========================
             Header
