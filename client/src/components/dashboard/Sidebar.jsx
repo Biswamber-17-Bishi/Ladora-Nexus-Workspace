@@ -1,32 +1,9 @@
 import { NavLink, useNavigate } from "react-router-dom";
-import {
-  LayoutDashboard,
-  Bot,
-  FileText,
-  Languages,
-  Image,
-  Mail,
-  Mic,
-  LogOut,
-  FileBadge2,
-  ChartNoAxesCombined,
-  X,
-} from "lucide-react";
+import { LogOut, X } from "lucide-react";
 
 import LogoMark from "../brand/LogoMark";
 import { useAuth } from "../../context/AuthContext";
-
-export const menuItems = [
-  { name: "Dashboard", icon: LayoutDashboard, path: "/dashboard" },
-  { name: "AI Chat", icon: Bot, path: "/dashboard/chat" },
-  { name: "PDF Intelligence", icon: FileText, path: "/dashboard/pdf" },
-  { name: "AI Resume Builder", icon: FileBadge2, path: "/dashboard/resume" },
-  { name: "Translator", icon: Languages, path: "/dashboard/translator" },
-  { name: "Image AI", icon: Image, path: "/dashboard/image" },
-  { name: "Email Generator", icon: Mail, path: "/dashboard/email" },
-  { name: "Voice Assistant", icon: Mic, path: "/dashboard/voice" },
-  { name: "AI Data Analyzer", icon: ChartNoAxesCombined, path: "/dashboard/data-analyzer" },
-];
+import { menuItems } from "./menuItems";
 
 function SidebarContent({ onNavigate }) {
   const navigate = useNavigate();

@@ -2,7 +2,7 @@ import { useLocation } from "react-router-dom";
 import { Menu, LogOut } from "lucide-react";
 
 import { useAuth } from "../../context/AuthContext";
-import { menuItems } from "./Sidebar";
+import { menuItems } from "./menuItems";
 
 const greetings = [
   "Good morning",

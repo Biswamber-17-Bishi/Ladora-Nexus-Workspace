@@ -2,7 +2,6 @@ import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 
-import NavLogo from "./NavLogo";
 import Button from "../ui/Button";
 
 const navItems = [
