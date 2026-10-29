@@ -18,6 +18,8 @@ import {
   sendMessage as sendChatMessage,
 } from "../../services/chatService";
 
+import Button from "../../components/ui/Button";
+
 export default function AIChat() {
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
@@ -188,29 +190,33 @@ export default function AIChat() {
   };
 
   return (
-    <div className="flex h-[calc(100vh-80px)] bg-slate-950 text-white">
+    <div className="flex h-[calc(100vh-80px)] bg-bg-deep text-ink">
       {/* Sidebar: inline on lg+, off-canvas drawer below */}
-      <aside className="fixed inset-y-0 left-0 z-40 w-72 -translate-x-full overflow-y-auto border-r border-white/10 bg-slate-900/95 backdrop-blur-xl transition-transform duration-200 lg:static lg:z-auto lg:translate-x-0 lg:bg-slate-900/60">
-        <div className="flex items-center justify-between border-b border-white/10 p-5">
-          <button
+      <aside className="fixed inset-y-0 left-0 z-40 w-72 -translate-x-full overflow-y-auto border-r border-line bg-bg-deep/95 backdrop-blur-xl transition-transform duration-200 lg:static lg:z-auto lg:translate-x-0 lg:bg-bg-deep/60">
+        <div className="flex items-center justify-between border-b border-line p-5">
+          <Button
+            plain
+            fullWidth
             onClick={handleNewChat}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 px-4 py-3 font-semibold"
+            leftIcon={<Plus size={18} />}
           >
-            <Plus size={18} />
             New Chat
-          </button>
+          </Button>
 
-          <button
+          <Button
+            plain
+            size="icon"
+            variant="ghost"
             onClick={() => setSidebarOpen(false)}
             aria-label="Close chat list"
-            className="ml-3 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white lg:hidden"
+            className="ml-3 shrink-0 lg:hidden"
           >
             <X size={18} />
-          </button>
+          </Button>
         </div>
 
         <div className="p-4">
-          <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-slate-500">
+          <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-faint">
             Recent Chats
           </p>
 
@@ -220,8 +226,8 @@ export default function AIChat() {
                 key={chat._id}
                 onClick={() => loadChat(chat._id)}
                 className={`flex w-full items-center justify-between rounded-xl px-4 py-3 text-left transition ${selectedChat?._id === chat._id
-                  ? "bg-blue-600 text-white"
-                  : "text-slate-300 hover:bg-slate-800"
+                  ? "bg-accent text-ink"
+                  : "text-muted hover:bg-surface-2"
                   }`}
               >
                 <span className="truncate">
@@ -234,7 +240,7 @@ export default function AIChat() {
                     e.stopPropagation();
                     handleDelete(chat._id);
                   }}
-                  className="text-slate-400 hover:text-red-500"
+                  className="text-faint hover:text-red-400"
                 />
               </button>
             ))}
@@ -254,28 +260,31 @@ export default function AIChat() {
       <div className="flex flex-1 flex-col">
 
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-white/10 bg-slate-900/50 px-4 py-5 sm:px-8">
+        <div className="flex items-center justify-between border-b border-line bg-surface-1/50 px-4 py-5 sm:px-8">
           <div className="flex min-w-0 items-center gap-3">
-            <button
+            <Button
+              plain
+              size="icon"
+              variant="ghost"
               onClick={() => setSidebarOpen(true)}
               aria-label="Open chat list"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-300 hover:bg-slate-800 hover:text-white lg:hidden"
+              className="shrink-0 text-ink lg:hidden"
             >
               <PanelLeft size={18} />
-            </button>
+            </Button>
 
             <div className="min-w-0">
               <h2 className="truncate text-2xl font-bold">
                 {selectedChat?.title || "AI Chat Assistant"}
               </h2>
 
-              <p className="truncate text-sm text-slate-400">
+              <p className="truncate text-sm text-muted">
                 Powered by Gemini AI
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 rounded-full bg-blue-500/10 px-4 py-2 text-cyan-300">
+          <div className="flex items-center gap-2 rounded-full bg-accent/10 px-4 py-2 text-cyan">
             <Sparkles size={16} />
             AI Online
           </div>
@@ -294,8 +303,8 @@ export default function AIChat() {
             >
               <div
                 className={`flex max-w-3xl gap-4 rounded-2xl p-5 ${msg.role === "assistant"
-                  ? "border border-white/10 bg-slate-900"
-                  : "bg-gradient-to-r from-blue-600 to-violet-600"
+                  ? "border border-line bg-surface-1"
+                  : "bg-accent"
                   }`}
               >
                 <div className="mt-1">
@@ -315,7 +324,7 @@ export default function AIChat() {
 
           {loading && (
             <div className="flex justify-start">
-              <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-slate-900 px-5 py-4">
+              <div className="flex items-center gap-3 rounded-2xl border border-line bg-surface-1 px-5 py-4">
                 <Bot size={20} />
                 <span>Gemini is thinking...</span>
               </div>
@@ -326,8 +335,8 @@ export default function AIChat() {
 
         </div>
         {/* Input */}
-        <div className="border-t border-white/10 bg-slate-900/50 p-6">
-          <div className="flex items-center gap-4 rounded-2xl border border-white/10 bg-slate-900 px-5 py-4">
+        <div className="border-t border-line bg-surface-1/50 p-6">
+          <div className="flex items-center gap-4 rounded-2xl border border-line bg-surface-1 px-5 py-4">
 
             <input
               value={message}
@@ -339,20 +348,21 @@ export default function AIChat() {
                 }
               }}
               placeholder="Ask anything..."
-              className="flex-1 bg-transparent text-white placeholder:text-slate-500 focus:outline-none"
+              className="flex-1 bg-transparent text-ink placeholder:text-faint focus:outline-none"
             />
 
-            <button
+            <Button
+              plain
+              size="iconLg"
               onClick={sendMessage}
               disabled={loading || !message.trim()}
-              className="rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 p-3 transition hover:scale-105 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <SendHorizonal size={20} />
-            </button>
+            </Button>
 
           </div>
 
-          <p className="mt-3 text-center text-xs text-slate-500">
+          <p className="mt-3 text-center text-xs text-faint">
             Gemini AI may produce inaccurate information. Verify important
             responses.
           </p>

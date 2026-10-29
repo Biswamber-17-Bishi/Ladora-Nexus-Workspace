@@ -1,4 +1,7 @@
+import { FileText } from "lucide-react";
+
 import PDFCard from "./PDFCard";
+import EmptyState from "../ui/EmptyState";
 
 export default function PDFSidebar({
   pdfs = [],
@@ -18,11 +21,11 @@ export default function PDFSidebar({
           Loading PDFs...
         </p>
       ) : pdfs.length === 0 ? (
-        <div className="text-center text-muted py-12">
-          <div className="text-5xl mb-3">📄</div>
-
-          <p>No PDFs uploaded yet.</p>
-        </div>
+        <EmptyState
+          icon={FileText}
+          title="No PDFs uploaded yet"
+          description="Upload a PDF to start chatting with your documents."
+        />
       ) : (
         <div className="space-y-4 max-h-[650px] overflow-y-auto pr-1">
           {pdfs.map((pdf) => (
@@ -30,7 +33,7 @@ export default function PDFSidebar({
               key={pdf._id}
               className={`rounded-xl transition cursor-pointer ${
                 selectedPDF?._id === pdf._id
-                  ? "ring-2 ring-blue-500"
+                  ? "ring-2 ring-accent"
                   : ""
               }`}
               onClick={() => onSelect(pdf)}

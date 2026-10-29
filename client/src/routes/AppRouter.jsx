@@ -8,6 +8,7 @@ import Register from "../pages/auth/Register";
 import MainLayout from "../layouts/MainLayout";
 
 import DashboardPage from "../pages/dashboard/DashboardPage";
+import NotFound from "../pages/NotFound";
 import AIChat from "../pages/dashboard/AIChat";
 import PDFChat from "../pages/dashboard/PDFChat";
 import TranslatorPage from "../pages/dashboard/TranslatorPage";
@@ -64,6 +65,9 @@ export default function AppRouter() {
             element={<DataAnalyzer />}
           />
         </Route>
+
+        {/* Catch-all */}
+        <Route path="*" element={<NotFound />} />
 
       </Routes>
     </BrowserRouter>

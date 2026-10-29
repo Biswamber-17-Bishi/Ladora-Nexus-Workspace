@@ -301,14 +301,14 @@ export default function PDFChat() {
   }
 };
   return (
-    <div className="text-white">
+    <div className="text-ink">
       <div className="mx-auto">
 
         <h1 className="text-3xl font-bold mb-2">
           PDF Intelligence
         </h1>
 
-        <p className="text-gray-400 mb-6">
+        <p className="text-muted mb-6">
           Upload PDFs, read them, and chat with AI.
         </p>
 
@@ -361,14 +361,14 @@ export default function PDFChat() {
             />
 
             {/* AI Chat */}
-            <div className="bg-slate-900 border border-slate-700 rounded-xl p-5 h-[520px] flex flex-col">
-              <div className="border-b border-slate-700 pb-4">
+            <div className="rounded-card border border-line bg-surface-1 p-5 h-[520px] flex flex-col">
+              <div className="border-b border-line pb-4">
                 <h2 className="text-xl font-semibold">
                   {selectedPDF
                     ? selectedPDF.originalName
                     : "AI Assistant"}
                 </h2>
-                <p className="text-gray-400 text-sm mt-1">
+                <p className="text-muted text-sm mt-1">
                   {selectedPDF
                     ? "Ask anything about this PDF."
                     : "Select a PDF from the left."}

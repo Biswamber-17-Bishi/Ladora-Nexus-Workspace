@@ -35,6 +35,9 @@ import {
   Legend,
 } from "recharts";
 
+import Button from "../../components/ui/Button";
+import { fieldClass, fieldAreaClass } from "../../styles/fieldClasses";
+
 export default function DataAnalyzer() {
   // ==========================================
   // Dataset States
@@ -594,11 +597,11 @@ export default function DataAnalyzer() {
       ====================================== */}
 
       <div>
-        <h1 className="text-3xl font-bold text-white">
+        <h1 className="text-3xl font-bold tracking-tight text-ink sm:text-4xl">
           AI Data Analyzer
         </h1>
 
-        <p className="mt-2 text-slate-400">
+        <p className="mt-2 text-muted">
           Upload CSV or Excel files, analyze your data,
           create visualizations, and ask questions about
           your dataset.
@@ -609,12 +612,12 @@ export default function DataAnalyzer() {
           Upload Dataset
       ====================================== */}
 
-      <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6">
-        <h2 className="text-xl font-semibold text-white">
+      <div className="rounded-2xl border border-line bg-surface-1 p-6">
+        <h2 className="text-xl font-semibold text-ink">
           Upload Dataset
         </h2>
 
-        <p className="mt-2 text-sm text-slate-400">
+        <p className="mt-2 text-sm text-muted">
           Supported formats: CSV, XLSX and XLS
         </p>
 
@@ -627,26 +630,27 @@ export default function DataAnalyzer() {
         />
 
         {!selectedFile ? (
-          <div className="mt-6 rounded-xl border-2 border-dashed border-slate-700 p-10 text-center">
+          <div className="mt-6 rounded-xl border-2 border-dashed border-line p-10 text-center">
             <Upload
               size={42}
-              className="mx-auto text-slate-500"
+              className="mx-auto text-faint"
             />
 
-            <p className="mt-4 text-slate-400">
+            <p className="mt-4 text-muted">
               Choose a CSV or Excel dataset
             </p>
 
-            <button
+            <Button
+              plain
+              size="sm"
               type="button"
               onClick={handleChooseFile}
-              className="mt-4 rounded-lg bg-indigo-600 px-5 py-2 font-medium text-white transition hover:bg-indigo-500"
             >
               Choose File
-            </button>
+            </Button>
           </div>
         ) : (
-          <div className="mt-6 rounded-xl border border-slate-700 bg-slate-950 p-5">
+          <div className="mt-6 rounded-xl border border-line bg-bg-deep p-5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-4">
                 <div className="rounded-xl bg-emerald-500/10 p-3">
@@ -657,31 +661,36 @@ export default function DataAnalyzer() {
                 </div>
 
                 <div>
-                  <p className="font-medium text-white">
+                  <p className="font-medium text-ink">
                     {selectedFile.name}
                   </p>
 
-                  <p className="text-sm text-slate-400">
+                  <p className="text-sm text-muted">
                     {(selectedFile.size / 1024).toFixed(2)} KB
                   </p>
                 </div>
               </div>
 
-              <button
+              <Button
+                plain
+                variant="dangerGhost"
+                size="icon"
                 type="button"
                 onClick={handleRemoveFile}
                 disabled={loading}
-                className="p-2 text-slate-400 transition hover:text-red-400"
-              >
-                <X size={20} />
-              </button>
+                aria-label="Remove file"
+                leftIcon={<X size={20} />}
+              />
             </div>
 
-            <button
+            <Button
+              plain
+              fullWidth
+              size="md"
               type="button"
               onClick={handleAnalyze}
               disabled={loading}
-              className="mt-5 flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-blue-600 to-violet-600 px-5 py-3 font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+              className="mt-5"
             >
               {loading ? (
                 <>
@@ -695,7 +704,7 @@ export default function DataAnalyzer() {
               ) : (
                 "Analyze Dataset"
               )}
-            </button>
+            </Button>
           </div>
         )}
       </div>
@@ -733,22 +742,22 @@ export default function DataAnalyzer() {
           ================================== */}
 
           <div className="grid gap-4 md:grid-cols-2">
-            <div className="rounded-xl border border-slate-800 bg-slate-900 p-5">
-              <p className="text-sm text-slate-400">
+            <div className="rounded-xl border border-line bg-surface-1 p-5">
+              <p className="text-sm text-muted">
                 Rows
               </p>
 
-              <p className="mt-2 text-3xl font-bold text-white">
+              <p className="mt-2 text-3xl font-bold text-ink">
                 {analysisData.summary?.rows ?? 0}
               </p>
             </div>
 
-            <div className="rounded-xl border border-slate-800 bg-slate-900 p-5">
-              <p className="text-sm text-slate-400">
+            <div className="rounded-xl border border-line bg-surface-1 p-5">
+              <p className="text-sm text-muted">
                 Columns
               </p>
 
-              <p className="mt-2 text-3xl font-bold text-white">
+              <p className="mt-2 text-3xl font-bold text-ink">
                 {analysisData.summary?.columns ?? 0}
               </p>
             </div>
@@ -758,12 +767,12 @@ export default function DataAnalyzer() {
               Dataset ID
           ================================== */}
 
-          <div className="rounded-xl border border-slate-800 bg-slate-900 p-5">
-            <p className="text-sm text-slate-400">
+          <div className="rounded-xl border border-line bg-surface-1 p-5">
+            <p className="text-sm text-muted">
               Dataset ID
             </p>
 
-            <p className="mt-2 break-all font-mono text-sm text-cyan-300">
+            <p className="mt-2 break-all font-mono text-sm text-cyan">
               {analysisData.dataset?.id}
             </p>
           </div>
@@ -773,13 +782,13 @@ export default function DataAnalyzer() {
           ================================== */}
 
           {analysisData.preview?.length > 0 && (
-            <div className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900">
-              <div className="border-b border-slate-800 p-5">
-                <h2 className="text-xl font-semibold text-white">
+            <div className="overflow-hidden rounded-xl border border-line bg-surface-1">
+              <div className="border-b border-line p-5">
+                <h2 className="text-xl font-semibold text-ink">
                   Dataset Preview
                 </h2>
 
-                <p className="mt-1 text-sm text-slate-400">
+                <p className="mt-1 text-sm text-muted">
                   Showing the first{" "}
                   {analysisData.preview.length} rows from{" "}
                   {analysisData.summary?.rows ?? 0} total rows.
@@ -788,7 +797,7 @@ export default function DataAnalyzer() {
 
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm">
-                  <thead className="bg-slate-950 text-slate-300">
+                  <thead className="bg-bg-deep text-muted">
                     <tr>
                       {Object.keys(
                         analysisData.preview[0]
@@ -808,13 +817,13 @@ export default function DataAnalyzer() {
                       (row, rowIndex) => (
                         <tr
                           key={rowIndex}
-                          className="border-t border-slate-800 transition hover:bg-slate-800/40"
+                          className="border-t border-line transition hover:bg-surface-2/40"
                         >
                           {Object.values(row).map(
                             (value, index) => (
                               <td
                                 key={index}
-                                className="whitespace-nowrap px-4 py-3 text-slate-300"
+                                className="whitespace-nowrap px-4 py-3 text-muted"
                               >
                                 {String(value ?? "")}
                               </td>
@@ -833,7 +842,7 @@ export default function DataAnalyzer() {
               DATA VISUALIZATION
           ================================== */}
 
-          <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6">
+          <div className="rounded-2xl border border-line bg-surface-1 p-6">
             <div className="flex items-center gap-3">
               <div className="rounded-xl bg-violet-500/10 p-3">
                 <BarChart3
@@ -843,11 +852,11 @@ export default function DataAnalyzer() {
               </div>
 
               <div>
-                <h2 className="text-2xl font-bold text-white">
+                <h2 className="text-2xl font-bold text-ink">
                   Data Visualization
                 </h2>
 
-                <p className="mt-1 text-sm text-slate-400">
+                <p className="mt-1 text-sm text-muted">
                   Create charts using your complete dataset.
                 </p>
               </div>
@@ -859,7 +868,7 @@ export default function DataAnalyzer() {
               {/* Chart Type */}
 
               <div>
-                <label className="mb-2 block text-sm font-medium text-slate-300">
+                <label className="mb-2 block text-sm font-medium text-muted">
                   Chart Type
                 </label>
 
@@ -872,7 +881,7 @@ export default function DataAnalyzer() {
 
                     setChartGenerated(false);
                   }}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white outline-none transition focus:border-violet-500"
+                  className={fieldClass}
                 >
                   <option value="bar">
                     Bar Chart
@@ -899,7 +908,7 @@ export default function DataAnalyzer() {
               {/* X Axis */}
 
               <div>
-                <label className="mb-2 block text-sm font-medium text-slate-300">
+                <label className="mb-2 block text-sm font-medium text-muted">
                   X Axis
                 </label>
 
@@ -912,7 +921,7 @@ export default function DataAnalyzer() {
 
                     setChartGenerated(false);
                   }}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white outline-none transition focus:border-blue-500"
+                  className={fieldClass}
                 >
                   <option value="">
                     Select column
@@ -934,7 +943,7 @@ export default function DataAnalyzer() {
               {/* Y Axis */}
 
               <div>
-                <label className="mb-2 block text-sm font-medium text-slate-300">
+                <label className="mb-2 block text-sm font-medium text-muted">
                   Y Axis / Value
                 </label>
 
@@ -950,7 +959,7 @@ export default function DataAnalyzer() {
 
                     setChartGenerated(false);
                   }}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white outline-none transition focus:border-cyan-500 disabled:cursor-not-allowed disabled:opacity-50"
+                  className={fieldClass}
                 >
                   <option value="">
                     {aggregation === "count"
@@ -974,7 +983,7 @@ export default function DataAnalyzer() {
               {/* Aggregation */}
 
               <div>
-                <label className="mb-2 block text-sm font-medium text-slate-300">
+                <label className="mb-2 block text-sm font-medium text-muted">
                   Aggregation
                 </label>
 
@@ -987,7 +996,7 @@ export default function DataAnalyzer() {
 
                     setChartGenerated(false);
                   }}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white outline-none transition focus:border-emerald-500"
+                  className={fieldClass}
                 >
                   <option value="sum">
                     Sum
@@ -1014,11 +1023,14 @@ export default function DataAnalyzer() {
 
             {/* Generate Button */}
 
-            <button
+            <Button
+              plain
+              fullWidth
+              size="md"
               type="button"
               onClick={handleGenerateChart}
               disabled={chartLoading}
-              className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 px-6 py-3 font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+              className="mt-5"
             >
               {chartLoading ? (
                 <>
@@ -1036,15 +1048,15 @@ export default function DataAnalyzer() {
                   Generate Visualization
                 </>
               )}
-            </button>
+            </Button>
 
             {/* Generated Chart */}
 
             {chartGenerated &&
               chartData.length > 0 && (
-                <div className="mt-8 rounded-2xl border border-slate-800 bg-slate-950 p-6">
+                <div className="mt-8 rounded-2xl border border-line bg-bg-deep p-6">
                   <div className="mb-6">
-                    <h3 className="text-xl font-semibold text-white">
+                    <h3 className="text-xl font-semibold text-ink">
                       {getChartTitle()}
                     </h3>
 
@@ -1057,7 +1069,7 @@ export default function DataAnalyzer() {
                         {aggregation.toUpperCase()}
                       </span>
 
-                      <span className="rounded-full bg-blue-500/10 px-3 py-1 text-blue-300">
+                      <span className="rounded-full bg-accent/10 px-3 py-1 text-cyan">
                         {rowsAnalyzed} rows analyzed
                       </span>
                     </div>
@@ -1306,7 +1318,7 @@ export default function DataAnalyzer() {
               ASK YOUR DATA
           ================================== */}
 
-          <div className="rounded-2xl border border-slate-800 bg-slate-900 p-6">
+          <div className="rounded-2xl border border-line bg-surface-1 p-6">
             {/* Header */}
 
             <div className="flex flex-wrap items-center justify-between gap-4">
@@ -1314,31 +1326,34 @@ export default function DataAnalyzer() {
                 <div className="rounded-xl bg-cyan-500/10 p-3">
                   <Sparkles
                     size={26}
-                    className="text-cyan-400"
+                    className="text-cyan"
                   />
                 </div>
 
                 <div>
-                  <h2 className="text-2xl font-bold text-white">
+                  <h2 className="text-2xl font-bold text-ink">
                     Ask Your Data
                   </h2>
 
-                  <p className="mt-1 text-sm text-slate-400">
+                  <p className="mt-1 text-sm text-muted">
                     Ask questions about the uploaded dataset.
                   </p>
                 </div>
               </div>
 
               {chatHistory.length > 0 && (
-                <button
+                <Button
+                  plain
+                  variant="secondary"
+                  size="sm"
                   type="button"
                   onClick={handleClearChat}
                   disabled={askLoading}
-                  className="flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-950 px-4 py-2 text-sm text-slate-300 transition hover:border-red-500/40 hover:text-red-300 disabled:opacity-50"
+                  className="hover:border-red-500/40 hover:text-red-300"
+                  leftIcon={<Trash2 size={16} />}
                 >
-                  <Trash2 size={16} />
                   Clear Chat
-                </button>
+                </Button>
               )}
             </div>
 
@@ -1346,7 +1361,7 @@ export default function DataAnalyzer() {
 
             <div className="mt-5 rounded-xl border border-cyan-500/20 bg-cyan-500/5 p-4">
               <div className="flex flex-wrap gap-3 text-sm">
-                <span className="rounded-full bg-cyan-500/10 px-3 py-1 text-cyan-300">
+                <span className="rounded-full bg-cyan-500/10 px-3 py-1 text-cyan">
                   {analysisData.summary?.rows ?? 0} rows
                 </span>
 
@@ -1354,7 +1369,7 @@ export default function DataAnalyzer() {
                   {analysisData.summary?.columns ?? 0} columns
                 </span>
 
-                <span className="text-slate-400">
+                <span className="text-muted">
                   Questions are answered using your current dataset.
                 </span>
               </div>
@@ -1363,7 +1378,7 @@ export default function DataAnalyzer() {
             {/* Example Questions */}
 
             <div className="mt-6">
-              <p className="mb-3 text-sm font-medium text-slate-300">
+              <p className="mb-3 text-sm font-medium text-muted">
                 Try an example
               </p>
 
@@ -1379,7 +1394,7 @@ export default function DataAnalyzer() {
                           example
                         )
                       }
-                      className="rounded-full border border-slate-700 bg-slate-950 px-4 py-2 text-sm text-slate-300 transition hover:border-cyan-500/50 hover:bg-cyan-500/10 hover:text-cyan-300 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="rounded-full border border-line bg-bg-deep px-4 py-2 text-sm text-muted transition hover:border-cyan-500/50 hover:bg-cyan-500/10 hover:text-cyan disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {example}
                     </button>
@@ -1393,7 +1408,7 @@ export default function DataAnalyzer() {
             ================================== */}
 
             {chatHistory.length > 0 && (
-              <div className="mt-6 max-h-[500px] space-y-5 overflow-y-auto rounded-2xl border border-slate-800 bg-slate-950 p-5">
+              <div className="mt-6 max-h-[500px] space-y-5 overflow-y-auto rounded-2xl border border-line bg-bg-deep p-5">
                 {chatHistory.map(
                   (message) => (
                     <div
@@ -1403,8 +1418,8 @@ export default function DataAnalyzer() {
                       {/* User Question */}
 
                       <div className="flex justify-end">
-                        <div className="max-w-[85%] rounded-2xl rounded-tr-sm bg-gradient-to-r from-blue-600 to-violet-600 px-5 py-4 text-white">
-                          <div className="mb-2 flex items-center gap-2 text-xs font-medium text-blue-100">
+                        <div className="max-w-[85%] rounded-2xl rounded-tr-sm bg-accent px-5 py-4 text-ink">
+                          <div className="mb-2 flex items-center gap-2 text-xs font-medium text-ink">
                             <User size={14} />
                             You
                           </div>
@@ -1418,19 +1433,19 @@ export default function DataAnalyzer() {
                       {/* Data Analyzer Answer */}
 
                       <div className="flex justify-start">
-                        <div className="max-w-[85%] rounded-2xl rounded-tl-sm border border-slate-700 bg-slate-900 px-5 py-4">
-                          <div className="mb-2 flex items-center gap-2 text-xs font-medium text-cyan-300">
+                        <div className="max-w-[85%] rounded-2xl rounded-tl-sm border border-line bg-surface-1 px-5 py-4">
+                          <div className="mb-2 flex items-center gap-2 text-xs font-medium text-cyan">
                             <Bot size={15} />
                             Ladora Data Analyzer
                           </div>
 
-                          <p className="text-sm leading-6 text-slate-200">
+                          <p className="text-sm leading-6 text-ink">
                             {message.answer}
                           </p>
 
                           {message.type && (
                             <div className="mt-3">
-                              <span className="rounded-full bg-slate-800 px-3 py-1 text-xs uppercase tracking-wide text-slate-400">
+                              <span className="rounded-full bg-surface-2 px-3 py-1 text-xs uppercase tracking-wide text-muted">
                                 {message.type}
                               </span>
                             </div>
@@ -1445,11 +1460,11 @@ export default function DataAnalyzer() {
 
                 {askLoading && (
                   <div className="flex justify-start">
-                    <div className="rounded-2xl rounded-tl-sm border border-slate-700 bg-slate-900 px-5 py-4">
-                      <div className="flex items-center gap-3 text-sm text-slate-300">
+                    <div className="rounded-2xl rounded-tl-sm border border-line bg-surface-1 px-5 py-4">
+                      <div className="flex items-center gap-3 text-sm text-muted">
                         <Loader2
                           size={18}
-                          className="animate-spin text-cyan-400"
+                          className="animate-spin text-cyan"
                         />
 
                         Analyzing your dataset...
@@ -1464,7 +1479,7 @@ export default function DataAnalyzer() {
 
             {askLoading &&
               chatHistory.length === 0 && (
-                <div className="mt-6 flex items-center gap-3 rounded-xl border border-cyan-500/20 bg-cyan-500/5 p-4 text-cyan-300">
+                <div className="mt-6 flex items-center gap-3 rounded-xl border border-cyan-500/20 bg-cyan-500/5 p-4 text-cyan">
                   <Loader2
                     size={20}
                     className="animate-spin"
@@ -1491,7 +1506,7 @@ export default function DataAnalyzer() {
             ================================== */}
 
             <div className="mt-6">
-              <label className="mb-2 block text-sm font-medium text-slate-300">
+              <label className="mb-2 block text-sm font-medium text-muted">
                 Ask a question
               </label>
 
@@ -1513,11 +1528,14 @@ export default function DataAnalyzer() {
                   disabled={askLoading}
                   rows={2}
                   placeholder="Example: What is the average Monthly_Sales?"
-                  className="min-h-[56px] flex-1 resize-none rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-white outline-none transition placeholder:text-slate-600 focus:border-cyan-500 disabled:opacity-60"
+                  className={`min-h-[56px] flex-1 resize-none disabled:opacity-60 ${fieldAreaClass}`}
                 />
 
-                <button
+                <Button
+                  plain
+                  size="md"
                   type="button"
+                  className="min-w-[120px]"
                   onClick={() =>
                     handleAskData()
                   }
@@ -1525,7 +1543,6 @@ export default function DataAnalyzer() {
                     askLoading ||
                     !question.trim()
                   }
-                  className="flex min-w-[120px] items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 px-5 py-3 font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {askLoading ? (
                     <Loader2
@@ -1539,10 +1556,10 @@ export default function DataAnalyzer() {
                   {askLoading
                     ? "Asking..."
                     : "Ask Data"}
-                </button>
+                </Button>
               </div>
 
-              <p className="mt-2 text-xs text-slate-500">
+              <p className="mt-2 text-xs text-faint">
                 Press Enter to ask. Use Shift + Enter for a new line.
               </p>
             </div>

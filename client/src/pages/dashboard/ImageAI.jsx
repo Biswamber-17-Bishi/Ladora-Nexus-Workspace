@@ -4,6 +4,8 @@ import {
   getHistory,
   deleteImage,
 } from "../../services/imageService";
+import Button from "../../components/ui/Button";
+import { fieldClass, fieldAreaClass } from "../../styles/fieldClasses";
 
 const styles = [
   "Realistic",
@@ -129,27 +131,27 @@ export default function ImageAIPage() {
     setPreviewImage(URL.createObjectURL(file));
   };
   return (
-    <div className="text-white">
+    <div className="text-ink">
 
       <div className="max-w-7xl mx-auto">
 
-        <h1 className="text-4xl font-bold mb-2">
+        <h1 className="text-3xl font-bold tracking-tight text-ink sm:text-4xl">
           Image AI
         </h1>
 
-        <p className="text-slate-400 mb-8">
+        <p className="text-muted mb-8">
           Generate stunning AI images with Pollinations AI.
         </p>
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
 
           {/* Left Panel */}
-          <div className="lg:col-span-1 bg-slate-900 rounded-2xl p-6 border border-slate-800">
+          <div className="lg:col-span-1 bg-surface-1 rounded-2xl p-6 border border-line">
 
             <h2 className="text-xl font-semibold mb-4">
               Create Image
             </h2>
 
-            <label className="block text-sm text-slate-400 mb-2">
+            <label className="block text-sm text-muted mb-2">
               Prompt
             </label>
 
@@ -158,13 +160,13 @@ export default function ImageAIPage() {
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               placeholder="Describe the image you want to generate..."
-              className="w-full rounded-xl bg-slate-800 border border-slate-700 p-4 outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+              className={`resize-none ${fieldAreaClass}`}
             />
 
             <div className="mt-6">
               <div className="mt-6">
 
-                <label className="block text-sm text-slate-400 mb-2">
+                <label className="block text-sm text-muted mb-2">
                   Reference Image (Optional)
                 </label>
 
@@ -172,10 +174,10 @@ export default function ImageAIPage() {
                   type="file"
                   accept="image/*"
                   onChange={handleImageUpload}
-                  className="w-full bg-slate-800 border border-slate-700 rounded-xl p-3 text-sm
+                  className="w-full bg-surface-2 border border-line rounded-xl p-3 text-sm
     file:mr-4 file:px-4 file:py-2
     file:rounded-lg file:border-0
-    file:bg-blue-600 file:text-white
+    file:bg-accent file:text-ink
     file:cursor-pointer"
                 />
 
@@ -185,24 +187,28 @@ export default function ImageAIPage() {
                     <img
                       src={previewImage}
                       alt="Preview"
-                      className="w-full h-52 object-cover rounded-xl border border-slate-700"
+                      className="w-full h-52 object-cover rounded-xl border border-line"
                     />
 
-                    <button
+                    <Button
+                      plain
+                      variant="danger"
+                      size="sm"
+                      fullWidth
                       onClick={() => {
                         setPreviewImage("");
                       }}
-                      className="mt-3 w-full bg-red-600 hover:bg-red-700 rounded-lg py-2"
+                      className="mt-3"
                     >
                       Remove Image
-                    </button>
+                    </Button>
 
                   </div>
                 )}
 
               </div>
 
-              <label className="block text-sm text-slate-400 mb-3">
+              <label className="block text-sm text-muted mb-3">
                 Style
               </label>
 
@@ -214,8 +220,8 @@ export default function ImageAIPage() {
                     key={item}
                     onClick={() => setStyle(item)}
                     className={`px-4 py-2 rounded-full transition-all ${style === item
-                      ? "bg-blue-600"
-                      : "bg-slate-800 hover:bg-slate-700"
+                      ? "bg-accent"
+                      : "bg-surface-2 hover:bg-line"
                       }`}
                   >
                     {item}
@@ -229,14 +235,14 @@ export default function ImageAIPage() {
 
             <div className="mt-6">
 
-              <label className="block text-sm text-slate-400 mb-2">
+              <label className="block text-sm text-muted mb-2">
                 Aspect Ratio
               </label>
 
               <select
                 value={aspectRatio}
                 onChange={(e) => setAspectRatio(e.target.value)}
-                className="w-full bg-slate-800 border border-slate-700 rounded-xl p-3 outline-none"
+                className={fieldClass}
               >
                 {aspectRatios.map((ratio) => (
                   <option key={ratio} value={ratio}>
@@ -247,13 +253,16 @@ export default function ImageAIPage() {
 
             </div>
 
-            <button
+            <Button
+              plain
+              fullWidth
+              size="md"
               onClick={handleGenerate}
               disabled={loading}
-              className="mt-8 w-full bg-blue-600 hover:bg-blue-700 transition rounded-xl py-3 font-semibold disabled:opacity-60"
+              className="mt-8"
             >
               {loading ? "Generating..." : "Generate Image"}
-            </button>
+            </Button>
 
             {error && (
               <div className="mt-4 bg-red-500/10 border border-red-500 rounded-xl p-3 text-red-400">
@@ -266,7 +275,7 @@ export default function ImageAIPage() {
           {/* Right Panel */}
           <div className="lg:col-span-2">
             {generatedImage ? (
-              <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6">
+              <div className="bg-surface-1 border border-line rounded-2xl p-6">
 
                 <img
                   src={generatedImage.imageUrl}
@@ -282,15 +291,15 @@ export default function ImageAIPage() {
                       Prompt
                     </h3>
 
-                    <p className="text-slate-300 mt-2 whitespace-pre-wrap">
+                    <p className="text-muted mt-2 whitespace-pre-wrap">
                       {generatedImage.prompt}
                     </p>
                   </div>
 
                   <div className="grid grid-cols-2 gap-4">
 
-                    <div className="bg-slate-800 rounded-xl p-4">
-                      <p className="text-slate-400 text-sm">
+                    <div className="bg-surface-2 rounded-xl p-4">
+                      <p className="text-muted text-sm">
                         Style
                       </p>
 
@@ -299,8 +308,8 @@ export default function ImageAIPage() {
                       </p>
                     </div>
 
-                    <div className="bg-slate-800 rounded-xl p-4">
-                      <p className="text-slate-400 text-sm">
+                    <div className="bg-surface-2 rounded-xl p-4">
+                      <p className="text-muted text-sm">
                         Aspect Ratio
                       </p>
 
@@ -313,30 +322,34 @@ export default function ImageAIPage() {
 
                   <div className="flex flex-wrap gap-3">
 
-                    <button
+                    <Button
+                      plain
+                      size="md"
                       onClick={() =>
                         downloadImage(generatedImage.imageUrl)
                       }
-                      className="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 transition"
                     >
                       Download
-                    </button>
+                    </Button>
 
-                    <button
+                    <Button
+                      plain
+                      size="md"
                       onClick={copyPrompt}
-                      className="px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 transition"
                     >
                       Copy Prompt
-                    </button>
+                    </Button>
 
-                    <button
+                    <Button
+                      plain
+                      variant="danger"
+                      size="md"
                       onClick={() =>
                         handleDelete(generatedImage._id)
                       }
-                      className="px-5 py-3 rounded-xl bg-red-600 hover:bg-red-700 transition"
                     >
                       Delete
-                    </button>
+                    </Button>
 
                   </div>
 
@@ -344,7 +357,7 @@ export default function ImageAIPage() {
 
               </div>
             ) : (
-              <div className="bg-slate-900 border border-dashed border-slate-700 rounded-2xl p-16 flex flex-col items-center justify-center text-center">
+              <div className="bg-surface-1 border border-dashed border-line rounded-2xl p-16 flex flex-col items-center justify-center text-center">
 
                 <div className="text-7xl mb-6">
                   🎨
@@ -354,7 +367,7 @@ export default function ImageAIPage() {
                   No Image Generated Yet
                 </h2>
 
-                <p className="text-slate-400 max-w-md">
+                <p className="text-muted max-w-md">
                   Enter a prompt, choose your preferred style and aspect
                   ratio, then click <strong>Generate Image</strong> to create
                   your first AI artwork.
@@ -369,7 +382,7 @@ export default function ImageAIPage() {
                 Image History
               </h2>
               {history.length === 0 ? (
-                <div className="bg-slate-900 border border-slate-800 rounded-2xl p-10 text-center text-slate-400">
+                <div className="bg-surface-1 border border-line rounded-2xl p-10 text-center text-muted">
                   No generated images yet.
                 </div>
               ) : (
@@ -379,7 +392,7 @@ export default function ImageAIPage() {
 
                     <div
                       key={image._id}
-                      className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden hover:border-blue-500 transition-all"
+                      className="bg-surface-1 border border-line rounded-2xl overflow-hidden hover:border-accent transition-all"
                     >
 
                       <img
@@ -394,7 +407,7 @@ export default function ImageAIPage() {
                           {image.prompt}
                         </p>
 
-                        <div className="flex justify-between text-sm text-slate-400 mt-3">
+                        <div className="flex justify-between text-sm text-muted mt-3">
 
                           <span>{image.style}</span>
 
@@ -404,7 +417,10 @@ export default function ImageAIPage() {
 
                         <div className="flex gap-2 mt-5">
 
-                          <button
+                          <Button
+                            plain
+                            size="sm"
+                            className="flex-1"
                             onClick={() => {
                               setGeneratedImage({ ...image });
 
@@ -412,24 +428,28 @@ export default function ImageAIPage() {
                                 top: 0,
                                 behavior: "smooth",
                               });
-                            }} className="flex-1 rounded-lg bg-blue-600 hover:bg-blue-700 py-2 transition"
+                            }}
                           >
                             View
-                          </button>
+                          </Button>
 
-                          <button
+                          <Button
+                            plain
+                            size="sm"
+                            className="flex-1"
                             onClick={() => downloadImage(image.imageUrl)}
-                            className="flex-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 py-2 transition"
                           >
                             Download
-                          </button>
+                          </Button>
 
-                          <button
+                          <Button
+                            plain
+                            variant="danger"
+                            size="sm"
                             onClick={() => handleDelete(image._id)}
-                            className="rounded-lg bg-red-600 hover:bg-red-700 px-4 transition"
                           >
                             Delete
-                          </button>
+                          </Button>
 
                         </div>
 

@@ -1,6 +1,8 @@
 import { fieldClass, fieldAreaClass } from "../../styles/fieldClasses";
 import { useState } from "react";
 import toast from "react-hot-toast";
+
+import Button from "../../components/ui/Button";
 import {
   Mail,
   Sparkles,
@@ -155,21 +157,21 @@ export default function EmailGenerator() {
         {/* ==========================
             Header
         ========================== */}
-        <div className="rounded-3xl border border-slate-800 bg-slate-900 p-8 shadow-xl">
+        <div className="rounded-card border border-line bg-surface-1 p-8 shadow-xl">
           <div className="flex items-center gap-4">
-            <div className="rounded-2xl bg-blue-600/20 p-3">
+            <div className="rounded-2xl bg-accent/10 p-3">
               <Mail
                 size={32}
-                className="text-blue-400"
+                className="text-cyan"
               />
             </div>
 
             <div>
-              <h1 className="text-4xl font-bold text-white">
+              <h1 className="text-3xl font-bold tracking-tight text-ink sm:text-4xl">
                 AI Email Generator
               </h1>
 
-              <p className="mt-2 text-slate-400">
+              <p className="mt-2 text-muted">
                 Create professional emails using AI in
                 seconds.
               </p>
@@ -184,15 +186,15 @@ export default function EmailGenerator() {
           {/* ==========================
               LEFT - Email Details
           ========================== */}
-          <div className="rounded-3xl border border-slate-800 bg-slate-900 p-6 shadow-xl">
-            <h2 className="mb-6 text-2xl font-bold text-white">
+          <div className="rounded-card border border-line bg-surface-1 p-6 shadow-xl">
+            <h2 className="mb-6 text-xl font-semibold text-ink">
               Email Details
             </h2>
 
             <div className="space-y-5">
               {/* Recipient */}
               <div>
-                <label className="mb-2 block text-sm font-medium text-slate-300">
+                <label className="mb-2 block text-sm font-medium text-muted">
                   Recipient
                 </label>
 
@@ -208,7 +210,7 @@ export default function EmailGenerator() {
 
               {/* Purpose */}
               <div>
-                <label className="mb-2 block text-sm font-medium text-slate-300">
+                <label className="mb-2 block text-sm font-medium text-muted">
                   Email Purpose *
                 </label>
 
@@ -224,7 +226,7 @@ export default function EmailGenerator() {
 
               {/* Tone */}
               <div>
-                <label className="mb-2 block text-sm font-medium text-slate-300">
+                <label className="mb-2 block text-sm font-medium text-muted">
                   Tone
                 </label>
 
@@ -247,7 +249,7 @@ export default function EmailGenerator() {
 
               {/* Context */}
               <div>
-                <label className="mb-2 block text-sm font-medium text-slate-300">
+                <label className="mb-2 block text-sm font-medium text-muted">
                   Additional Context
                 </label>
 
@@ -263,27 +265,28 @@ export default function EmailGenerator() {
 
               {/* Buttons */}
               <div className="flex flex-wrap gap-3">
-                <button
+                <Button
+                  plain
                   type="button"
                   onClick={handleGenerate}
                   disabled={loading}
-                  className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-purple-600 px-5 py-3 font-semibold text-white transition hover:bg-purple-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="flex-1"
+                  leftIcon={<Sparkles size={19} />}
                 >
-                  <Sparkles size={19} />
-
                   {loading
                     ? "Generating..."
                     : "Generate Email"}
-                </button>
+                </Button>
 
-                <button
+                <Button
+                  plain
+                  variant="secondary"
                   type="button"
                   onClick={handleClear}
-                  className="flex items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-800 px-5 py-3 font-semibold text-slate-300 transition hover:bg-slate-700"
+                  leftIcon={<Trash2 size={18} />}
                 >
-                  <Trash2 size={18} />
                   Clear
-                </button>
+                </Button>
               </div>
             </div>
           </div>
@@ -291,22 +294,24 @@ export default function EmailGenerator() {
           {/* ==========================
               RIGHT - Generated Email
           ========================== */}
-          <div className="rounded-3xl border border-slate-800 bg-slate-900 p-6 shadow-xl">
+          <div className="rounded-card border border-line bg-surface-1 p-6 shadow-xl">
             <div className="mb-6 flex items-center justify-between">
-              <h2 className="text-2xl font-bold text-white">
+              <h2 className="text-xl font-semibold text-ink">
                 Generated Email
               </h2>
 
               {generatedEmail.body && (
-                <button
+                <Button
+                  plain
                   type="button"
                   onClick={handleGenerate}
                   disabled={loading}
-                  className="flex items-center gap-2 text-sm font-medium text-purple-400 transition hover:text-purple-300"
+                  variant="ghost"
+                  size="sm"
+                  leftIcon={<RotateCcw size={16} />}
                 >
-                  <RotateCcw size={16} />
                   Regenerate
-                </button>
+                </Button>
               )}
             </div>
 
@@ -314,18 +319,20 @@ export default function EmailGenerator() {
               {/* Subject */}
               <div>
                 <div className="mb-2 flex items-center justify-between">
-                  <label className="text-sm font-medium text-slate-300">
+                  <label className="text-sm font-medium text-muted">
                     Subject
                   </label>
 
-                  <button
+                  <Button
+                    plain
                     type="button"
+                    variant="ghost"
+                    size="sm"
                     onClick={copySubject}
-                    className="flex items-center gap-1 text-sm text-blue-400 hover:text-blue-300"
+                    leftIcon={<Copy size={15} />}
                   >
-                    <Copy size={15} />
                     Copy
-                  </button>
+                  </Button>
                 </div>
 
                 <input
@@ -345,18 +352,20 @@ export default function EmailGenerator() {
               {/* Body */}
               <div>
                 <div className="mb-2 flex items-center justify-between">
-                  <label className="text-sm font-medium text-slate-300">
+                  <label className="text-sm font-medium text-muted">
                     Email Body
                   </label>
 
-                  <button
+                  <Button
+                    plain
                     type="button"
+                    variant="ghost"
+                    size="sm"
                     onClick={copyEmail}
-                    className="flex items-center gap-1 text-sm text-blue-400 hover:text-blue-300"
+                    leftIcon={<Copy size={15} />}
                   >
-                    <Copy size={15} />
                     Copy Email
-                  </button>
+                  </Button>
                 </div>
 
                 <textarea
@@ -375,17 +384,17 @@ export default function EmailGenerator() {
 
               {/* Empty State */}
               {!generatedEmail.body && (
-                <div className="rounded-2xl border border-dashed border-slate-700 bg-slate-800/40 p-8 text-center">
+                <div className="rounded-2xl border border-dashed border-line bg-surface-2/40 p-8 text-center">
                   <Mail
                     size={38}
-                    className="mx-auto mb-3 text-slate-500"
+                    className="mx-auto mb-3 text-faint"
                   />
 
-                  <p className="font-medium text-slate-300">
+                  <p className="font-medium text-muted">
                     Your email will appear here
                   </p>
 
-                  <p className="mt-1 text-sm text-slate-500">
+                  <p className="mt-1 text-sm text-faint">
                     Enter the email details and click
                     Generate Email.
                   </p>

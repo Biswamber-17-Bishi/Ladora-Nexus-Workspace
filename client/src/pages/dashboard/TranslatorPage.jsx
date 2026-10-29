@@ -1,7 +1,11 @@
 import { useEffect, useState } from "react";
+import { History } from "lucide-react";
 import toast from "react-hot-toast";
 
 import translatorService from "../../services/translatorService";
+import Button from "../../components/ui/Button";
+import EmptyState from "../../components/ui/EmptyState";
+import { fieldClass, fieldAreaClass } from "../../styles/fieldClasses";
 
 export default function TranslatorPage() {
   const [text, setText] = useState("");
@@ -124,14 +128,14 @@ export default function TranslatorPage() {
   };
 
   return (
-    <div className="text-white">
+    <div className="text-ink">
   <div className="max-w-7xl mx-auto">
 
-    <h1 className="text-3xl font-bold mb-2">
+    <h1 className="mb-2 text-3xl font-bold tracking-tight sm:text-4xl">
       AI Translator
     </h1>
 
-    <p className="text-gray-400 mb-8">
+    <p className="text-muted mb-8">
       Translate text instantly into multiple languages using AI.
     </p>
 
@@ -140,7 +144,7 @@ export default function TranslatorPage() {
     <div className="grid md:grid-cols-2 gap-4 mb-6">
 
       <div>
-        <label className="block text-sm mb-2 text-gray-300">
+        <label className="block text-sm mb-2 text-muted">
           Source Language
         </label>
 
@@ -149,7 +153,7 @@ export default function TranslatorPage() {
           onChange={(e) =>
             setSourceLanguage(e.target.value)
           }
-          className="w-full bg-slate-900 border border-slate-700 rounded-lg p-3"
+          className={fieldClass}
         >
           <option value="auto">
             Auto Detect
@@ -164,7 +168,7 @@ export default function TranslatorPage() {
       </div>
 
       <div>
-        <label className="block text-sm mb-2 text-gray-300">
+        <label className="block text-sm mb-2 text-muted">
           Target Language
         </label>
 
@@ -173,7 +177,7 @@ export default function TranslatorPage() {
           onChange={(e) =>
             setTargetLanguage(e.target.value)
           }
-          className="w-full bg-slate-900 border border-slate-700 rounded-lg p-3"
+          className={fieldClass}
         >
           {languages.map((lang) => (
             <option key={lang}>
@@ -189,12 +193,13 @@ export default function TranslatorPage() {
 
     <div className="flex justify-center mb-6">
 
-      <button
+      <Button
+        plain
+        size="sm"
         onClick={handleSwap}
-        className="bg-cyan-600 hover:bg-cyan-700 px-5 py-2 rounded-lg"
       >
         ⇄ Swap Languages
-      </button>
+      </Button>
 
     </div>
 
@@ -202,7 +207,7 @@ export default function TranslatorPage() {
 
     <div className="grid lg:grid-cols-2 gap-6">
 
-      <div className="bg-slate-900 border border-slate-700 rounded-xl p-5">
+      <div className="bg-surface-1 border border-line rounded-xl p-5">
 
         <h2 className="font-semibold mb-4">
           Original Text
@@ -215,16 +220,16 @@ export default function TranslatorPage() {
           }
           rows={12}
           placeholder="Enter text here..."
-          className="w-full bg-slate-800 rounded-lg p-4 resize-none outline-none"
+          className={`resize-none ${fieldAreaClass}`}
         />
 
-        <p className="text-right text-gray-400 text-sm mt-2">
+        <p className="text-right text-muted text-sm mt-2">
           {text.length} characters
         </p>
 
       </div>
 
-      <div className="bg-slate-900 border border-slate-700 rounded-xl p-5">
+      <div className="bg-surface-1 border border-line rounded-xl p-5">
 
         <h2 className="font-semibold mb-4">
           Translation
@@ -235,10 +240,10 @@ export default function TranslatorPage() {
           readOnly
           rows={12}
           placeholder="Translated text will appear here..."
-          className="w-full bg-slate-800 rounded-lg p-4 resize-none outline-none"
+          className={`resize-none ${fieldAreaClass}`}
         />
 
-        <p className="text-right text-gray-400 text-sm mt-2">
+        <p className="text-right text-muted text-sm mt-2">
           {translatedText.length} characters
         </p>
 
@@ -250,29 +255,34 @@ export default function TranslatorPage() {
 
     <div className="flex flex-wrap gap-4 mt-8">
 
-      <button
+      <Button
+        plain
+        type="button"
         onClick={handleTranslate}
         disabled={loading}
-        className="bg-cyan-600 hover:bg-cyan-700 px-6 py-3 rounded-lg disabled:opacity-50"
       >
         {loading
           ? "Translating..."
           : "Translate"}
-      </button>
+      </Button>
 
-      <button
+      <Button
+        plain
+        type="button"
+        variant="secondary"
         onClick={handleCopy}
-        className="bg-slate-800 hover:bg-slate-700 px-6 py-3 rounded-lg"
       >
         Copy
-      </button>
+      </Button>
 
-      <button
+      <Button
+        plain
+        type="button"
+        variant="danger"
         onClick={handleClear}
-        className="bg-red-600 hover:bg-red-700 px-6 py-3 rounded-lg"
       >
         Clear
-      </button>
+      </Button>
 
     </div>
     {/* Translation History */}
@@ -285,9 +295,11 @@ export default function TranslatorPage() {
 
   {history.length === 0 ? (
 
-    <div className="bg-slate-900 border border-slate-700 rounded-xl p-8 text-center text-gray-400">
-      No translation history available.
-    </div>
+    <EmptyState
+      icon={History}
+      title="No translation history"
+      description="Your translation history will appear here."
+    />
 
   ) : (
 
@@ -297,16 +309,16 @@ export default function TranslatorPage() {
 
         <div
           key={item._id}
-          className="bg-slate-900 border border-slate-700 rounded-xl p-5"
+          className="bg-surface-1 border border-line rounded-xl p-5"
         >
 
           <div className="flex flex-wrap justify-between gap-3 mb-4">
 
-            <div className="text-sm text-cyan-400 font-medium">
+            <div className="text-sm text-cyan font-medium">
               {item.sourceLanguage} → {item.targetLanguage}
             </div>
 
-            <div className="text-xs text-gray-500">
+            <div className="text-xs text-faint">
               {new Date(item.createdAt).toLocaleString()}
             </div>
 
@@ -316,11 +328,11 @@ export default function TranslatorPage() {
 
             <div>
 
-              <h3 className="text-sm font-semibold mb-2 text-gray-300">
+              <h3 className="text-sm font-semibold mb-2 text-muted">
                 Original
               </h3>
 
-              <div className="bg-slate-800 rounded-lg p-4 whitespace-pre-wrap">
+              <div className="bg-surface-2 rounded-lg p-4 whitespace-pre-wrap">
                 {item.originalText}
               </div>
 
@@ -328,11 +340,11 @@ export default function TranslatorPage() {
 
             <div>
 
-              <h3 className="text-sm font-semibold mb-2 text-gray-300">
+              <h3 className="text-sm font-semibold mb-2 text-muted">
                 Translation
               </h3>
 
-              <div className="bg-slate-800 rounded-lg p-4 whitespace-pre-wrap">
+              <div className="bg-surface-2 rounded-lg p-4 whitespace-pre-wrap">
                 {item.translatedText}
               </div>
 
@@ -342,12 +354,14 @@ export default function TranslatorPage() {
 
           <div className="mt-5 flex justify-end">
 
-            <button
+            <Button
+              plain
+              size="sm"
+              variant="danger"
               onClick={() => handleDelete(item._id)}
-              className="bg-red-600 hover:bg-red-700 px-4 py-2 rounded-lg"
             >
               Delete
-            </button>
+            </Button>
 
           </div>
 
