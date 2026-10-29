@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 
 import Container from "../components/ui/Container";
 import Logo from "../components/ui/Logo";
-import { modules } from "./modules";
+import { modules } from "../data/modules";
 
 const footerNav = [
   { label: "Product", href: "#product" },

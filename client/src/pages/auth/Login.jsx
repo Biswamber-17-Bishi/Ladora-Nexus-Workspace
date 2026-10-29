@@ -6,6 +6,7 @@ import toast from "react-hot-toast";
 
 import { loginUser } from "../../services/authService";
 import { useAuth } from "../../context/AuthContext";
+import { modules } from "../../data/modules";
 
 import Logo from "../../components/ui/Logo";
 import Card from "../../components/ui/Card";
@@ -46,7 +47,7 @@ export default function Login() {
 
   return (
     <>
-      <div className="relative min-h-screen overflow-hidden bg-[#050816]">
+      <div className="relative min-h-screen overflow-hidden bg-bg">
         <div className="absolute -left-24 top-0 h-[320px] w-[320px] rounded-full bg-blue-600/20 blur-[140px]" />
         <div className="absolute bottom-0 right-0 h-[360px] w-[360px] rounded-full bg-violet-600/20 blur-[140px]" />
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(255,255,255,0.06),transparent_60%)]" />
@@ -62,9 +63,9 @@ export default function Login() {
               Continue with AI chat, document intelligence, translation, email drafting, voice assistance, and more from one secure dashboard.
             </p>
             <div className="mt-10 grid gap-3 sm:grid-cols-2">
-              {['AI Chat', 'PDF AI', 'Translator', 'Voice AI', 'Email AI', 'Image AI'].map((item) => (
-                <div key={item} className="rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-4 text-sm font-medium text-slate-200 backdrop-blur-xl">
-                  {item}
+              {modules.map((module) => (
+                <div key={module.title} className="rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-4 text-sm font-medium text-slate-200 backdrop-blur-xl">
+                  {module.title}
                 </div>
               ))}
             </div>

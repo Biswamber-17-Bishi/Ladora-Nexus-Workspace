@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import toast from "react-hot-toast";
 
 import { registerUser } from "../../services/authService";
+import { modules } from "../../data/modules";
 import Logo from "../../components/ui/Logo";
 import Card from "../../components/ui/Card";
 import Input from "../../components/ui/Input";
@@ -42,7 +43,7 @@ export default function Register() {
 
   return (
     <>
-      <div className="relative min-h-screen overflow-hidden bg-[#050816]">
+      <div className="relative min-h-screen overflow-hidden bg-bg">
         <div className="absolute -right-16 top-0 h-[340px] w-[340px] rounded-full bg-violet-600/20 blur-[140px]" />
         <div className="absolute bottom-0 left-0 h-[320px] w-[320px] rounded-full bg-blue-600/20 blur-[140px]" />
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(255,255,255,0.05),transparent_60%)]" />
@@ -58,9 +59,9 @@ export default function Register() {
               Secure your account and start using chat, document intelligence, translation, image generation, and more in one connected experience.
             </p>
             <div className="mt-10 grid gap-3 sm:grid-cols-2">
-              {['Secure account', 'AI workspace', 'Fast dashboard', 'JWT protected', 'Gemini AI', 'Modern UI'].map((item) => (
-                <div key={item} className="rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-4 text-sm font-medium text-slate-200 backdrop-blur-xl">
-                  {item}
+              {modules.map((module) => (
+                <div key={module.title} className="rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-4 text-sm font-medium text-slate-200 backdrop-blur-xl">
+                  {module.title}
                 </div>
               ))}
             </div>

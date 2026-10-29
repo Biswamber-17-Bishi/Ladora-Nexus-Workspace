@@ -1,7 +1,7 @@
 import { motion } from "framer-motion";
 
 import SectionHeader from "../components/shared/SectionHeader";
-import { modules } from "./modules";
+import { modules } from "../data/modules";
 
 /**
  * Module showcase — the eight supported product modules.
