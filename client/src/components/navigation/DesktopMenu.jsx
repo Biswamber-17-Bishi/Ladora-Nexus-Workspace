@@ -1,62 +1,46 @@
-import { NavLink } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
+
 import Button from "../ui/Button";
 
 const navItems = [
-  {
-    label: "Features",
-    path: "#features",
-  },
-  {
-    label: "Workspace",
-    path: "#workspace",
-  },
-  {
-    label: "About",
-    path: "#about",
-  },
-  {
-    label: "Contact",
-    path: "#contact",
-  },
+  { label: "Product", href: "#product" },
+  { label: "Modules", href: "#modules" },
+  { label: "How it works", href: "#workflow" },
+  { label: "About", href: "#about" },
 ];
 
 export default function DesktopMenu() {
   return (
-    <>
-      {/* Navigation */}
-      <nav className="hidden items-center gap-8 lg:flex">
+    <div className="hidden items-center gap-8 lg:flex">
+      {/* Section links */}
+      <nav aria-label="Primary" className="flex items-center gap-7">
         {navItems.map((item) => (
           <a
             key={item.label}
-            href={item.path}
-            className="group relative text-sm font-medium text-slate-400 transition-colors duration-200 hover:text-white"
+            href={item.href}
+            className="text-sm font-medium text-muted transition-colors duration-200 hover:text-ink"
           >
             {item.label}
-
-            <span className="absolute -bottom-2 left-0 h-0.5 w-0 rounded-full bg-cyan-400 transition-all duration-200 group-hover:w-full" />
           </a>
         ))}
       </nav>
 
-      {/* Right Side */}
-      <div className="hidden items-center gap-3 lg:flex">
-        <NavLink
+      {/* Actions */}
+      <div className="flex items-center gap-3">
+        <Link
           to="/login"
-          className="text-sm font-medium text-slate-300 transition-colors duration-200 hover:text-white"
+          className="text-sm font-medium text-muted transition-colors duration-200 hover:text-ink"
         >
-          Sign In
-        </NavLink>
+          Sign in
+        </Link>
 
-        <NavLink to="/register">
-          <Button
-            size="sm"
-            rightIcon={<ArrowRight size={16} />}
-          >
-            Get Started
+        <Link to="/register">
+          <Button size="sm" rightIcon={<ArrowRight size={15} />}>
+            Get started
           </Button>
-        </NavLink>
+        </Link>
       </div>
-    </>
+    </div>
   );
 }

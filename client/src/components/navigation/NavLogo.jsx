@@ -1,26 +1,11 @@
 import { Link } from "react-router-dom";
-import logo from "../../assets/branding/ladora-nexus-logo.png";
 import clsx from "clsx";
+import LogoMark from "../brand/LogoMark";
 
 const sizes = {
-  sm: {
-    wrapper: "h-9 w-9",
-    title: "text-base",
-    subtitle: "text-[11px]",
-    gap: "gap-2",
-  },
-  md: {
-    wrapper: "h-11 w-11",
-    title: "text-[17px]",
-    subtitle: "text-xs",
-    gap: "gap-2.5",
-  },
-  lg: {
-    wrapper: "h-14 w-14",
-    title: "text-xl",
-    subtitle: "text-sm",
-    gap: "gap-3",
-  },
+  sm: { mark: "h-8 w-8", title: "text-base", subtitle: "text-[11px]", gap: "gap-2" },
+  md: { mark: "h-9 w-9", title: "text-[17px]", subtitle: "text-[11px]", gap: "gap-2.5" },
+  lg: { mark: "h-11 w-11", title: "text-xl", subtitle: "text-xs", gap: "gap-3" },
 };
 
 export default function NavLogo({ size = "md", showText = true }) {
@@ -29,48 +14,30 @@ export default function NavLogo({ size = "md", showText = true }) {
   return (
     <Link
       to="/"
-      aria-label="Ladora Nexus Home"
+      aria-label="Ladora Nexus — home"
       className={clsx(
         "group inline-flex items-center transition-opacity duration-200 hover:opacity-90",
         config.gap
       )}
     >
-      {/* Logo */}
-      <div
-        className={clsx(
-          "flex items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-slate-900 transition-all duration-200 group-hover:border-cyan-400/30",
-          config.wrapper
-        )}
-      >
-        <img
-          src={logo}
-          alt="Ladora Nexus Logo"
-          className="h-full w-full object-contain"
-          draggable={false}
-        />
-      </div>
+      <LogoMark className={clsx("shrink-0 text-ink", config.mark)} />
 
-      {/* Brand */}
       {showText && (
-        <div className="leading-tight">
-          <h1
+        <span className="leading-tight">
+          <span
             className={clsx(
-              "font-semibold tracking-[-0.02em] text-white",
+              "block font-semibold tracking-[-0.02em] text-ink",
               config.title
             )}
           >
             Ladora Nexus
-          </h1>
-
-          <p
-            className={clsx(
-              "font-medium text-slate-400",
-              config.subtitle
-            )}
+          </span>
+          <span
+            className={clsx("block font-medium text-muted", config.subtitle)}
           >
             AI Workspace
-          </p>
-        </div>
+          </span>
+        </span>
       )}
     </Link>
   );

@@ -7,306 +7,164 @@ import {
   Image,
   Mail,
   Mic,
-  Settings,
   LogOut,
-  Sparkles,
   FileBadge2,
   ChartNoAxesCombined,
-  ChevronRight,
+  X,
 } from "lucide-react";
 
-import ladoraLogo from "../../assets/branding/ladora-nexus-logo.png";
+import LogoMark from "../brand/LogoMark";
+import { useAuth } from "../../context/AuthContext";
 
-const menuItems = [
-  {
-    name: "Dashboard",
-    icon: LayoutDashboard,
-    path: "/dashboard",
-  },
-  {
-    name: "AI Chat",
-    icon: Bot,
-    path: "/dashboard/chat",
-  },
-  {
-    name: "PDF Intelligence",
-    icon: FileText,
-    path: "/dashboard/pdf",
-  },
-  {
-    name: "AI Resume Builder",
-    icon: FileBadge2,
-    path: "/dashboard/resume",
-  },
-  {
-    name: "Translator",
-    icon: Languages,
-    path: "/dashboard/translator",
-  },
-  {
-    name: "Image AI",
-    icon: Image,
-    path: "/dashboard/image",
-  },
-  {
-    name: "Email Generator",
-    icon: Mail,
-    path: "/dashboard/email",
-  },
-  {
-    name: "Voice Assistant",
-    icon: Mic,
-    path: "/dashboard/voice",
-  },
-  {
-    name: "AI Data Analyzer",
-    icon: ChartNoAxesCombined,
-    path: "/dashboard/data-analyzer",
-  },
+export const menuItems = [
+  { name: "Dashboard", icon: LayoutDashboard, path: "/dashboard" },
+  { name: "AI Chat", icon: Bot, path: "/dashboard/chat" },
+  { name: "PDF Intelligence", icon: FileText, path: "/dashboard/pdf" },
+  { name: "AI Resume Builder", icon: FileBadge2, path: "/dashboard/resume" },
+  { name: "Translator", icon: Languages, path: "/dashboard/translator" },
+  { name: "Image AI", icon: Image, path: "/dashboard/image" },
+  { name: "Email Generator", icon: Mail, path: "/dashboard/email" },
+  { name: "Voice Assistant", icon: Mic, path: "/dashboard/voice" },
+  { name: "AI Data Analyzer", icon: ChartNoAxesCombined, path: "/dashboard/data-analyzer" },
 ];
 
-export default function Sidebar() {
+function SidebarContent({ onNavigate }) {
   const navigate = useNavigate();
+  const { logout } = useAuth();
 
   const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-
+    logout();
     navigate("/login");
   };
 
   return (
-    <aside
-      className="
-        sticky top-0 hidden h-screen w-[285px] shrink-0
-        flex-col border-r border-white/[0.07]
-        bg-[#070b17]/90 backdrop-blur-2xl
-        lg:flex
-      "
-    >
-      {/* ============================= */}
+    <>
       {/* Brand */}
-      {/* ============================= */}
-
-      <div className="border-b border-white/[0.07] px-5 py-5">
+      <div className="flex items-center justify-between border-b border-line px-5 py-5">
         <NavLink
           to="/dashboard"
-          className="group flex items-center gap-3"
+          onClick={onNavigate}
+          className="flex min-w-0 items-center gap-3"
         >
-          <div
-            className="
-              relative flex h-[58px] w-[58px] shrink-0
-              items-center justify-center overflow-hidden
-              rounded-2xl border border-white/10
-              bg-white shadow-[0_0_35px_rgba(59,130,246,0.12)]
-              transition duration-300
-              group-hover:scale-[1.03]
-            "
-          >
-            <img
-              src={ladoraLogo}
-              alt="Ladora Nexus"
-              className="h-full w-full object-contain p-1"
-            />
-          </div>
+          <LogoMark className="h-9 w-9 shrink-0 text-ink" />
 
-          <div className="min-w-0">
-            <h1 className="truncate text-[19px] font-bold tracking-tight text-white">
+          <span className="min-w-0">
+            <span className="block truncate text-[17px] font-semibold tracking-tight text-ink">
               Ladora Nexus
-            </h1>
-
-            <p className="mt-0.5 text-[11px] tracking-wide text-slate-500">
-              Gateway to Innovation
-            </p>
-
-            <div className="mt-2 flex items-center gap-1.5 text-[10px] font-medium text-cyan-300">
-              <Sparkles size={11} />
-
-              <span>AI Intelligence Workspace</span>
-            </div>
-          </div>
+            </span>
+            <span className="mt-0.5 block text-[11px] text-faint">
+              AI Workspace
+            </span>
+          </span>
         </NavLink>
+
+        {/* Close (mobile only) */}
+        <button
+          type="button"
+          onClick={onNavigate}
+          aria-label="Close navigation"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-ink lg:hidden"
+        >
+          <X size={18} />
+        </button>
       </div>
 
-      {/* ============================= */}
       {/* Navigation */}
-      {/* ============================= */}
-
-      <nav className="flex-1 overflow-y-auto px-3 py-5">
-        <p className="mb-3 px-3 text-[10px] font-semibold uppercase tracking-[0.24em] text-slate-600">
+      <nav className="flex-1 overflow-y-auto px-3 py-4" aria-label="Workspace">
+        <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-faint">
           Workspace
         </p>
 
-        <div className="space-y-1">
+        <ul className="space-y-1">
           {menuItems.map((item) => {
             const Icon = item.icon;
 
             return (
-              <NavLink
-                key={item.name}
-                to={item.path}
-                end={item.path === "/dashboard"}
-                className={({ isActive }) =>
-                  `
-                  group relative flex items-center gap-3
-                  rounded-xl px-3 py-[10px]
-                  text-[13px] font-medium
-                  transition-all duration-200
-
-                  ${
-                    isActive
-                      ? `
-                        border border-blue-400/20
-                        bg-gradient-to-r
-                        from-blue-500/15
-                        via-indigo-500/10
-                        to-violet-500/10
-                        text-white
-                        shadow-[inset_0_1px_0_rgba(255,255,255,0.04),0_8px_30px_rgba(37,99,235,0.08)]
-                      `
-                      : `
-                        border border-transparent
-                        text-slate-400
-                        hover:border-white/[0.06]
-                        hover:bg-white/[0.035]
-                        hover:text-slate-100
-                      `
+              <li key={item.name}>
+                <NavLink
+                  to={item.path}
+                  end={item.path === "/dashboard"}
+                  onClick={onNavigate}
+                  className={({ isActive }) =>
+                    [
+                      "group flex items-center gap-3 rounded-lg border px-3 py-2 text-[13px] font-medium transition-colors duration-200",
+                      isActive
+                        ? "border-accent/30 bg-accent/10 text-ink"
+                        : "border-transparent text-muted hover:bg-surface-2 hover:text-ink",
+                    ].join(" ")
                   }
-                  `
-                }
-              >
-                {({ isActive }) => (
-                  <>
-                    {/* Active line */}
-
-                    {isActive && (
-                      <span className="absolute -left-3 h-6 w-[3px] rounded-r-full bg-gradient-to-b from-cyan-400 via-blue-500 to-violet-500 shadow-[0_0_12px_rgba(59,130,246,0.8)]" />
-                    )}
-
-                    {/* Icon */}
-
-                    <div
-                      className={`
-                        flex h-8 w-8 shrink-0 items-center
-                        justify-center rounded-lg
-                        transition-all duration-200
-
-                        ${
+                >
+                  {({ isActive }) => (
+                    <>
+                      <span
+                        className={[
+                          "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors",
                           isActive
-                            ? "bg-blue-500/10 text-cyan-300"
-                            : "bg-white/[0.025] text-slate-500 group-hover:text-slate-200"
-                        }
-                      `}
-                    >
-                      <Icon size={17} strokeWidth={1.8} />
-                    </div>
+                            ? "bg-accent/15 text-cyan"
+                            : "bg-surface-2 text-faint group-hover:text-muted",
+                        ].join(" ")}
+                      >
+                        <Icon size={16} strokeWidth={1.8} />
+                      </span>
 
-                    <span className="flex-1 truncate">
-                      {item.name}
-                    </span>
-
-                    <ChevronRight
-                      size={14}
-                      className={`
-                        transition-all duration-200
-
-                        ${
-                          isActive
-                            ? "translate-x-0 text-slate-500 opacity-100"
-                            : "-translate-x-1 text-slate-600 opacity-0 group-hover:translate-x-0 group-hover:opacity-100"
-                        }
-                      `}
-                    />
-                  </>
-                )}
-              </NavLink>
+                      <span className="min-w-0 flex-1 truncate">
+                        {item.name}
+                      </span>
+                    </>
+                  )}
+                </NavLink>
+              </li>
             );
           })}
-        </div>
+        </ul>
       </nav>
 
-      {/* ============================= */}
-      {/* Bottom Area */}
-      {/* ============================= */}
-
-      <div className="border-t border-white/[0.07] p-3">
-        {/* AI Status */}
-
-        <div
-          className="
-            mb-3 rounded-2xl border border-cyan-400/10
-            bg-gradient-to-br
-            from-blue-500/[0.07]
-            via-transparent
-            to-violet-500/[0.07]
-            p-3
-          "
-        >
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-[11px] font-semibold text-slate-200">
-                Ladora AI
-              </p>
-
-              <p className="mt-0.5 text-[10px] text-slate-500">
-                Systems operational
-              </p>
-            </div>
-
-            <div className="relative flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-400/10 bg-emerald-400/[0.06]">
-              <Sparkles
-                size={15}
-                className="text-emerald-400"
-              />
-
-              <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
-            </div>
-          </div>
-        </div>
-
-        {/* Settings */}
-
-        <button
-          type="button"
-          className="
-            group flex w-full items-center gap-3
-            rounded-xl px-3 py-2.5
-            text-[13px] font-medium text-slate-500
-            transition
-            hover:bg-white/[0.035]
-            hover:text-white
-          "
-        >
-          <Settings
-            size={17}
-            className="transition group-hover:rotate-45"
-          />
-
-          <span>Settings</span>
-        </button>
-
-        {/* Logout */}
-
+      {/* Bottom */}
+      <div className="border-t border-line p-3">
         <button
           type="button"
           onClick={handleLogout}
-          className="
-            group mt-1 flex w-full items-center gap-3
-            rounded-xl px-3 py-2.5
-            text-[13px] font-medium text-slate-500
-            transition
-            hover:bg-red-500/[0.06]
-            hover:text-red-300
-          "
+          className="group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-medium text-muted transition-colors hover:bg-red-500/10 hover:text-red-300"
         >
-          <LogOut
-            size={17}
-            className="transition group-hover:translate-x-0.5"
-          />
-
-          <span>Logout</span>
+          <LogOut size={16} className="transition group-hover:translate-x-0.5" />
+          <span>Log out</span>
         </button>
       </div>
-    </aside>
+    </>
+  );
+}
+
+/**
+ * Dashboard sidebar.
+ * - Desktop (lg+): fixed column inside MainLayout
+ * - Mobile (<lg): overlay drawer, controlled via `open` / `onClose`
+ */
+export default function Sidebar({ open = false, onClose }) {
+  return (
+    <>
+      {/* Desktop */}
+      <aside className="sticky top-0 hidden h-screen w-[264px] shrink-0 flex-col border-r border-line bg-bg-deep/90 lg:flex">
+        <SidebarContent />
+      </aside>
+
+      {/* Mobile drawer */}
+      {open && (
+        <>
+          <div
+            className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm lg:hidden"
+            onClick={onClose}
+            aria-hidden="true"
+          />
+
+          <aside
+            role="dialog"
+            aria-label="Navigation menu"
+            className="fixed inset-y-0 left-0 z-50 flex w-[280px] max-w-[85vw] flex-col border-r border-line bg-bg-deep lg:hidden"
+          >
+            <SidebarContent onNavigate={onClose} />
+          </aside>
+        </>
+      )}
+    </>
   );
 }

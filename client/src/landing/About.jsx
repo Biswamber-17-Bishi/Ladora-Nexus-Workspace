@@ -1,81 +1,77 @@
 import { motion } from "framer-motion";
-import { Zap, Shield, Globe, Brain } from "lucide-react";
+import { Brain, Zap, Globe, Lock } from "lucide-react";
+
+import SectionHeader from "../components/shared/SectionHeader";
 
 const highlights = [
-  { icon: Brain, title: "AI-First Design", description: "Every feature optimized for intelligent, efficient workflows." },
-  { icon: Zap, title: "Instant Switching", description: "Move between tools without losing context or momentum." },
-  { icon: Globe, title: "For Everyone", description: "Students, professionals, creators—all in one platform." },
-  { icon: Shield, title: "Secure & Reliable", description: "Enterprise-grade security with thoughtful, intuitive design." },
+  {
+    icon: Brain,
+    title: "AI-assisted by design",
+    description:
+      "Each module pairs a focused interface with AI support, so the tool does the heavy lifting.",
+  },
+  {
+    icon: Zap,
+    title: "Fast to switch",
+    description:
+      "Move between tools without losing context or rebuilding your setup each time.",
+  },
+  {
+    icon: Globe,
+    title: "For many kinds of work",
+    description:
+      "Useful for students, professionals, and creators working across documents, language, and data.",
+  },
+  {
+    icon: Lock,
+    title: "Secure account",
+    description:
+      "Sign in once with token-based authentication and keep your workspace to yourself.",
+  },
 ];
 
+/**
+ * About / product philosophy.
+ */
 export default function About() {
   return (
-    <section id="about" className="py-20 md:py-28 lg:py-32 relative overflow-hidden">
-      {/* Background */}
-      <div className="absolute inset-0 overflow-hidden">
-        <div className="absolute top-0 left-0 w-96 h-96 bg-purple-600/10 rounded-full blur-3xl"></div>
-      </div>
+    <section id="about" className="relative border-t border-line-soft py-20 sm:py-24 lg:py-28">
+      <div className="ln-container">
+        <SectionHeader
+          eyebrow="About"
+          title="A workspace, not a pile of tabs"
+          description="Ladora Nexus is built around a simple idea: the tools you use every day should live together, feel consistent, and stay out of your way."
+        />
 
-      <div className="relative container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        {/* Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          className="text-center mb-16 md:mb-20"
-        >
-          <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold text-white mb-6">
-            <span className="grad-text">Built for Modern Work</span>
-          </h2>
-          <p className="text-lg text-gray-400 max-w-2xl mx-auto">
-            Ladora is engineered to bring together intelligence, security, and ease-of-use in one powerful platform.
-          </p>
-        </motion.div>
-
-        {/* Highlights Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-16">
+        <div className="mt-14 grid gap-5 sm:grid-cols-2">
           {highlights.map((item, i) => {
             const Icon = item.icon;
+
             return (
               <motion.div
                 key={item.title}
-                initial={{ opacity: 0, y: 20 }}
+                initial={{ opacity: 0, y: 12 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.1 }}
-                className="card"
+                viewport={{ once: true, margin: "-80px" }}
+                transition={{ duration: 0.4, delay: i * 0.08 }}
+                className="flex items-start gap-4 rounded-2xl border border-line bg-surface-1 p-5"
               >
-                <div className="flex items-start gap-4">
-                  <div className="flex-shrink-0 mt-1">
-                    <div className="flex items-center justify-center h-12 w-12 rounded-lg bg-indigo-500/10 border border-indigo-500/20">
-                      <Icon className="text-indigo-400" size={24} />
-                    </div>
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-semibold text-white mb-2">{item.title}</h3>
-                    <p className="text-gray-400">{item.description}</p>
-                  </div>
+                <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-cyan">
+                  <Icon size={18} aria-hidden="true" />
+                </span>
+
+                <div className="min-w-0">
+                  <h3 className="text-base font-semibold text-ink">
+                    {item.title}
+                  </h3>
+                  <p className="mt-1.5 text-sm leading-6 text-muted">
+                    {item.description}
+                  </p>
                 </div>
               </motion.div>
             );
           })}
         </div>
-
-        {/* CTA Section */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          className="rounded-xl border border-gray-700/50 bg-gradient-to-r from-indigo-600/10 to-purple-600/10 p-8 md:p-12 text-center"
-        >
-          <h3 className="text-2xl md:text-3xl font-bold text-white mb-4">
-            Ready to transform your workflow?
-          </h3>
-          <p className="text-gray-400 mb-8 max-w-xl mx-auto">
-            Join professionals who are already using Ladora to work smarter, faster, and more creatively.
-          </p>
-          <button className="btn btn-primary">Get Started Free</button>
-        </motion.div>
       </div>
     </section>
   );

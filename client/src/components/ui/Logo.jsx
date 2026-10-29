@@ -1,110 +1,82 @@
-import { motion } from "framer-motion";
-import ladoraLogo from "../../assets/branding/ladora-nexus-logo.png";
+import { Link } from "react-router-dom";
+import clsx from "clsx";
+import LogoMark from "../brand/LogoMark";
 
 const sizeMap = {
-  xs: {
-    logo: "h-8 w-8",
-    title: "text-lg",
-    tagline: "text-[11px]",
-  },
-  sm: {
-    logo: "h-10 w-10",
-    title: "text-xl",
-    tagline: "text-xs",
-  },
-  md: {
-    logo: "h-12 w-12",
-    title: "text-2xl",
-    tagline: "text-sm",
-  },
-  lg: {
-    logo: "h-14 w-14",
-    title: "text-3xl",
-    tagline: "text-sm",
-  },
-  xl: {
-    logo: "h-16 w-16",
-    title: "text-4xl",
-    tagline: "text-base",
-  },
+  xs: { mark: "h-8 w-8", title: "text-base", tagline: "text-[11px]" },
+  sm: { mark: "h-9 w-9", title: "text-lg", tagline: "text-[11px]" },
+  md: { mark: "h-10 w-10", title: "text-xl", tagline: "text-xs" },
+  lg: { mark: "h-12 w-12", title: "text-2xl", tagline: "text-sm" },
+  xl: { mark: "h-14 w-14", title: "text-3xl", tagline: "text-sm" },
 };
 
+/**
+ * Brand lockup: L+N monogram + "Ladora Nexus" wordmark.
+ * Mark uses currentColor so it adapts to light/dark contexts.
+ */
 export default function Logo({
   size = "md",
   center = false,
   compact = false,
-  clickable = false,
-  showTagline = true,
-  tagline = "A Gateway to Innovation",
+  clickable = true,
+  showTagline = false,
+  tagline = "AI Workspace",
   className = "",
 }) {
   const current = sizeMap[size] || sizeMap.md;
 
-  const Wrapper = clickable ? motion.button : motion.div;
-
-  return (
-    <Wrapper
-      whileHover={{
-        scale: 1.02,
-      }}
-      whileTap={{
-        scale: 0.98,
-      }}
-      className={`
-        flex items-center gap-4
-        ${center ? "justify-center" : "justify-start"}
-        ${className}
-      `}
-    >
-      <div
-        className={`
-          ${current.logo}
-          flex items-center justify-center
-          rounded-2xl
-          overflow-hidden
-          border border-white/10
-          bg-white/5
-          backdrop-blur-xl
-          shadow-lg
-          shadow-cyan-500/10
-          transition-all
-          duration-300
-        `}
-      >
-        <img
-          src={ladoraLogo}
-          alt="Ladora Nexus"
-          className="h-full w-full object-contain"
-        />
-      </div>
+  const content = (
+    <>
+      <LogoMark className={clsx("shrink-0 text-ink", current.mark)} />
 
       {!compact && (
         <div className="min-w-0">
-          <h1
-            className={`
-              ${current.title}
-              font-bold
-              tracking-tight
-              text-white
-              leading-none
-            `}
+          <span
+            className={clsx(
+              "block font-semibold tracking-[-0.02em] text-ink",
+              current.title
+            )}
           >
             Ladora Nexus
-          </h1>
+          </span>
 
           {showTagline && (
-            <p
-              className={`
-                ${current.tagline}
-                mt-1
-                text-slate-400
-              `}
+            <span
+              className={clsx("mt-0.5 block text-muted", current.tagline)}
             >
               {tagline}
-            </p>
+            </span>
           )}
         </div>
       )}
-    </Wrapper>
+    </>
+  );
+
+  if (clickable) {
+    return (
+      <Link
+        to="/"
+        aria-label="Ladora Nexus — home"
+        className={clsx(
+          "inline-flex items-center gap-3 transition-opacity duration-200 hover:opacity-90",
+          center && "justify-center",
+          className
+        )}
+      >
+        {content}
+      </Link>
+    );
+  }
+
+  return (
+    <div
+      className={clsx(
+        "inline-flex items-center gap-3",
+        center && "justify-center",
+        className
+      )}
+    >
+      {content}
+    </div>
   );
 }

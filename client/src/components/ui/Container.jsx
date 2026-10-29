@@ -1,10 +1,11 @@
 import clsx from "clsx";
 
+// Canonical content widths (px) — keep in sync with .ln-container in global.css
 const sizes = {
   sm: "max-w-4xl",
-  md: "max-w-6xl",
-  lg: "max-w-7xl",
-  xl: "max-w-[1440px]",
+  md: "max-w-5xl",
+  lg: "max-w-[76rem]",
+  xl: "max-w-[80rem]",
   full: "max-w-none",
 };
 

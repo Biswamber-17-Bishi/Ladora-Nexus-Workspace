@@ -1,161 +1,95 @@
 import { motion } from "framer-motion";
-import {
-  Atom,
-  Palette,
-  Database,
-  Server,
-  Cpu,
-  ShieldCheck,
-} from "lucide-react";
+import { Link } from "react-router-dom";
+import { ShieldCheck, Layout, Zap, Lock } from "lucide-react";
 
-const technologies = [
+import SectionHeader from "../components/shared/SectionHeader";
+import Button from "../components/ui/Button";
+
+const benefits = [
   {
-    icon: Atom,
-    title: "React + Vite",
-    category: "Frontend",
-    color: "from-cyan-500 to-blue-500",
+    icon: Layout,
+    title: "One consistent workspace",
+    description:
+      "Every module shares the same interface, so you learn it once and move faster everywhere.",
   },
   {
-    icon: Palette,
-    title: "Tailwind CSS",
-    category: "UI Design",
-    color: "from-sky-500 to-cyan-500",
+    icon: Lock,
+    title: "Private by default",
+    description:
+      "Your account is protected by secure JWT authentication, and your work stays yours.",
   },
   {
-    icon: Server,
-    title: "Express.js",
-    category: "Backend",
-    color: "from-emerald-500 to-green-500",
-  },
-  {
-    icon: Database,
-    title: "MongoDB Atlas",
-    category: "Database",
-    color: "from-green-500 to-lime-500",
-  },
-  {
-    icon: Cpu,
-    title: "Gemini AI",
-    category: "AI Engine",
-    color: "from-violet-500 to-fuchsia-500",
+    icon: Zap,
+    title: "Less tab-switching",
+    description:
+      "Chat, documents, and data analysis sit side by side instead of in scattered apps.",
   },
   {
     icon: ShieldCheck,
-    title: "JWT Authentication",
-    category: "Security",
-    color: "from-orange-500 to-red-500",
+    title: "Built for real work",
+    description:
+      "Focused tools for students, professionals, and creators — without unnecessary clutter.",
   },
 ];
 
+/**
+ * Product benefits.
+ */
 export default function TechStack() {
   return (
-    <section
-      id="tech"
-      className="relative py-32"
-    >
-      <div className="mx-auto max-w-7xl px-8 lg:px-20">
+    <section id="benefits" className="relative py-20 sm:py-24 lg:py-28">
+      <div className="ln-container">
+        <div className="grid gap-12 lg:grid-cols-12 lg:gap-16">
+          {/* Left: copy + CTA */}
+          <div className="lg:col-span-5">
+            <SectionHeader
+              align="left"
+              eyebrow="Why Ladora Nexus"
+              title="Built to keep you in flow"
+              description="A calm, focused workspace instead of a pile of disconnected tools."
+            />
 
-        {/* Heading */}
-
-        <motion.div
-          initial={{ opacity: 0, y: 35 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          className="mx-auto max-w-3xl text-center"
-        >
-          <span className="rounded-full border border-cyan-500/20 bg-cyan-500/10 px-5 py-2 text-sm font-medium text-cyan-300">
-            Modern Tech Stack
-          </span>
-
-          <h2 className="mt-6 text-4xl font-bold text-white md:text-5xl">
-            Built With Modern Technologies
-          </h2>
-
-          <p className="mt-6 text-lg leading-8 text-slate-400">
-            Ladora Nexus combines a fast frontend, secure backend,
-            scalable database, and powerful AI into one production-ready
-            platform.
-          </p>
-        </motion.div>
-
-        {/* Grid */}
-
-        <div className="mt-20 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-
-          {technologies.map((tech, index) => {
-            const Icon = tech.icon;
-
-            return (
-              <motion.div
-                key={tech.title}
-                initial={{ opacity: 0, y: 40 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{
-                  delay: index * 0.08,
-                }}
-                whileHover={{
-                  y: -8,
-                }}
-                className="rounded-3xl border border-white/10 bg-white/[0.03] p-8 backdrop-blur-xl transition-all duration-300 hover:border-cyan-500/30"
-              >
-                <div
-                  className={`mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br ${tech.color}`}
-                >
-                  <Icon
-                    size={30}
-                    className="text-white"
-                  />
-                </div>
-
-                <p className="text-sm uppercase tracking-wider text-cyan-300">
-                  {tech.category}
-                </p>
-
-                <h3 className="mt-3 text-2xl font-semibold text-white">
-                  {tech.title}
-                </h3>
-              </motion.div>
-            );
-          })}
-
-        </div>
-
-        {/* Bottom */}
-
-        <motion.div
-          initial={{ opacity: 0, y: 35 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          className="mt-24 rounded-[32px] border border-white/10 bg-gradient-to-r from-cyan-500/10 via-slate-900 to-violet-500/10 p-10 backdrop-blur-xl"
-        >
-          <div className="flex flex-col items-center justify-between gap-8 lg:flex-row">
-
-            <div>
-              <h3 className="text-3xl font-bold text-white">
-                Designed For Performance & Scale
-              </h3>
-
-              <p className="mt-4 max-w-2xl text-lg leading-8 text-slate-400">
-                Clean architecture, reusable components, secure APIs,
-                responsive UI, and AI integration make Ladora Nexus a
-                complete full-stack application.
-              </p>
+            <div className="mt-8">
+              <Link to="/register">
+                <Button size="lg" rightIcon={<span aria-hidden="true">→</span>}>
+                  Create your workspace
+                </Button>
+              </Link>
             </div>
-
-            <div className="text-center lg:text-right">
-              <h2 className="text-5xl font-bold text-white">
-                100%
-              </h2>
-
-              <p className="mt-2 text-slate-400">
-                Modern Full Stack
-              </p>
-            </div>
-
           </div>
-        </motion.div>
 
+          {/* Right: benefit list */}
+          <div className="lg:col-span-7">
+            <div className="grid gap-5 sm:grid-cols-2">
+              {benefits.map((benefit, i) => {
+                const Icon = benefit.icon;
+
+                return (
+                  <motion.div
+                    key={benefit.title}
+                    initial={{ opacity: 0, y: 12 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, margin: "-80px" }}
+                    transition={{ duration: 0.4, delay: i * 0.08 }}
+                    className="rounded-2xl border border-line bg-surface-1 p-5"
+                  >
+                    <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-surface-2 text-cyan">
+                      <Icon size={18} aria-hidden="true" />
+                    </span>
+
+                    <h3 className="mt-4 text-base font-semibold text-ink">
+                      {benefit.title}
+                    </h3>
+
+                    <p className="mt-2 text-sm leading-6 text-muted">
+                      {benefit.description}
+                    </p>
+                  </motion.div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   );

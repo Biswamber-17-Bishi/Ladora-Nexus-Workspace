@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
   Bot,
@@ -6,197 +7,115 @@ import {
   Image,
   Mail,
   Mic,
+  FileBadge2,
+  ChartNoAxesCombined,
   Sparkles,
   ArrowRight,
 } from "lucide-react";
 
-import Sidebar from "../../components/dashboard/Sidebar";
-import Topbar from "../../components/dashboard/Topbar";
+import { useAuth } from "../../context/AuthContext";
 
 const modules = [
-  {
-    title: "AI Chat",
-    icon: Bot,
-    color: "text-cyan-400",
-    desc: "Chat with Gemini AI.",
-  },
-  {
-    title: "PDF Intelligence",
-    icon: FileText,
-    color: "text-orange-400",
-    desc: "Ask questions from PDFs.",
-  },
-  {
-    title: "Translator",
-    icon: Languages,
-    color: "text-green-400",
-    desc: "Translate into multiple languages.",
-  },
-  {
-    title: "Image AI",
-    icon: Image,
-    color: "text-pink-400",
-    desc: "Generate AI-powered images.",
-  },
-  {
-    title: "Email Generator",
-    icon: Mail,
-    color: "text-yellow-400",
-    desc: "Create professional emails instantly.",
-  },
-  {
-    title: "Voice Assistant",
-    icon: Mic,
-    color: "text-violet-400",
-    desc: "Speak naturally with AI.",
-  },
+  { title: "AI Chat", icon: Bot, color: "text-cyan", desc: "Brainstorm, write, and problem-solve with an AI assistant.", path: "/dashboard/chat" },
+  { title: "PDF Intelligence", icon: FileText, color: "text-orange-400", desc: "Ask questions and pull insights from your documents.", path: "/dashboard/pdf" },
+  { title: "Resume Builder", icon: FileBadge2, color: "text-blue-400", desc: "Build and refine resumes with AI-powered guidance.", path: "/dashboard/resume" },
+  { title: "Translator", icon: Languages, color: "text-green-400", desc: "Translate text while keeping meaning and context intact.", path: "/dashboard/translator" },
+  { title: "Image AI", icon: Image, color: "text-pink-400", desc: "Generate visuals and creative assets on demand.", path: "/dashboard/image" },
+  { title: "Email Generator", icon: Mail, color: "text-yellow-400", desc: "Draft professional emails and replies in seconds.", path: "/dashboard/email" },
+  { title: "Voice Assistant", icon: Mic, color: "text-violet-400", desc: "Speak naturally and turn conversation into output.", path: "/dashboard/voice" },
+  { title: "Data Analyzer", icon: ChartNoAxesCombined, color: "text-emerald-400", desc: "Upload data to chart, summarize, and ask questions.", path: "/dashboard/data-analyzer" },
 ];
 
 export default function DashboardPage() {
+  const { user } = useAuth();
+  const name = user?.fullName || user?.name || "there";
+
   return (
-    <div className="flex min-h-screen bg-slate-950 text-white">
+    <div className="space-y-10">
+      {/* Welcome */}
+      <motion.section
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4 }}
+        className="rounded-2xl border border-line bg-surface-1 p-6 sm:p-8"
+      >
+        <span className="inline-flex items-center gap-2 rounded-full border border-accent/25 bg-accent/10 px-3 py-1 text-xs font-medium text-cyan">
+          <Sparkles size={14} />
+          AI Workspace
+        </span>
 
-      <Sidebar />
+        <h2 className="mt-5 text-3xl font-bold tracking-tight text-ink sm:text-4xl">
+          Welcome back, {name}
+        </h2>
 
-      <div className="flex flex-1 flex-col overflow-hidden">
+        <p className="mt-4 max-w-2xl text-base leading-7 text-muted">
+          Everything you work on lives here — chat, documents, resumes,
+          translations, images, email, voice, and data analysis, connected in
+          one secure workspace.
+        </p>
 
-        <Topbar />
-
-        <main className="flex-1 overflow-y-auto p-8">
-
-          {/* Hero */}
-
-          <motion.div
-            initial={{ opacity: 0, y: 25 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="rounded-3xl border border-white/10 bg-gradient-to-r from-blue-600/10 via-slate-900 to-violet-600/10 p-10 backdrop-blur-xl"
+        <div className="mt-6 flex flex-wrap gap-3">
+          <Link
+            to="/dashboard/chat"
+            className="inline-flex h-11 items-center gap-2 rounded-lg bg-accent-strong px-5 text-sm font-semibold text-white transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
-            <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-center">
+            Start chatting
+            <ArrowRight size={16} />
+          </Link>
+          <Link
+            to="/dashboard/pdf"
+            className="inline-flex h-11 items-center gap-2 rounded-lg border border-line px-5 text-sm font-semibold text-ink transition-colors hover:bg-surface-2"
+          >
+            Upload a document
+          </Link>
+        </div>
+      </motion.section>
 
-              <div>
+      {/* Modules */}
+      <section aria-labelledby="modules-heading">
+        <h2 id="modules-heading" className="mb-5 text-xl font-semibold text-ink">
+          Your modules
+        </h2>
 
-                <div className="inline-flex items-center gap-2 rounded-full bg-blue-500/10 px-4 py-2 text-sm text-blue-300">
-                  <Sparkles size={16} />
-                  AI Workspace
-                </div>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {modules.map((module, index) => {
+            const Icon = module.icon;
 
-                <h1 className="mt-6 text-5xl font-bold">
-                  Welcome to
-                  <br />
-                  Ladora Nexus
-                </h1>
-
-                <p className="mt-5 max-w-2xl text-lg leading-8 text-slate-400">
-                  Your intelligent productivity platform powered by
-                  Gemini AI. Access all AI tools from one modern dashboard.
-                </p>
-
-              </div>
-
-              <div className="rounded-2xl border border-blue-500/20 bg-blue-500/10 p-8 text-center">
-
-                <div className="text-5xl font-bold text-blue-400">
-                  6+
-                </div>
-
-                <div className="mt-2 text-slate-300">
-                  AI Modules Ready
-                </div>
-
-              </div>
-
-            </div>
-          </motion.div>
-
-          {/* Quick Modules */}
-
-          <div className="mt-12">
-
-            <h2 className="mb-6 text-2xl font-bold">
-              AI Workspace
-            </h2>
-
-            <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-
-              {modules.map((module, index) => {
-                const Icon = module.icon;
-
-                return (
-                  <motion.div
-                    key={module.title}
-                    initial={{ opacity: 0, y: 30 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: index * 0.08 }}
-                    whileHover={{ y: -6 }}
-                    className="group cursor-pointer rounded-3xl border border-white/10 bg-white/[0.03] p-7 backdrop-blur-xl transition"
+            return (
+              <motion.div
+                key={module.title}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.35, delay: index * 0.04 }}
+              >
+                <Link
+                  to={module.path}
+                  className="group flex h-full flex-col rounded-2xl border border-line bg-surface-1 p-5 transition-colors duration-200 hover:border-accent/40 hover:bg-surface-2"
+                >
+                  <span
+                    className={`mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-surface-2 ${module.color}`}
                   >
-                    <div
-                      className={`mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-900 ${module.color}`}
-                    >
-                      <Icon size={28} />
-                    </div>
+                    <Icon size={20} />
+                  </span>
 
-                    <h3 className="text-xl font-semibold">
-                      {module.title}
-                    </h3>
+                  <h3 className="text-base font-semibold text-ink">
+                    {module.title}
+                  </h3>
 
-                    <p className="mt-3 leading-7 text-slate-400">
-                      {module.desc}
-                    </p>
+                  <p className="mt-2 flex-1 text-sm leading-6 text-muted">
+                    {module.desc}
+                  </p>
 
-                    <div className="mt-6 flex items-center gap-2 text-blue-400 opacity-0 transition group-hover:opacity-100">
-                      Open Module
-                      <ArrowRight size={18} />
-                    </div>
-
-                  </motion.div>
-                );
-              })}
-
-            </div>
-
-          </div>
-
-          {/* Stats */}
-
-          <div className="mt-12 grid gap-6 md:grid-cols-3">
-
-            <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-8">
-              <h3 className="text-slate-400">
-                AI Conversations
-              </h3>
-
-              <p className="mt-3 text-4xl font-bold">
-                0
-              </p>
-            </div>
-
-            <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-8">
-              <h3 className="text-slate-400">
-                PDFs Processed
-              </h3>
-
-              <p className="mt-3 text-4xl font-bold">
-                0
-              </p>
-            </div>
-
-            <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-8">
-              <h3 className="text-slate-400">
-                Images Generated
-              </h3>
-
-              <p className="mt-3 text-4xl font-bold">
-                0
-              </p>
-            </div>
-
-          </div>
-
-        </main>
-
-      </div>
-
+                  <span className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-cyan opacity-80 transition group-hover:opacity-100">
+                    Open module
+                    <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" />
+                  </span>
+                </Link>
+              </motion.div>
+            );
+          })}
+        </div>
+      </section>
     </div>
   );
 }
