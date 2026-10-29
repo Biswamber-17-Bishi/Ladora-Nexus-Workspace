@@ -1,17 +1,18 @@
 import clsx from "clsx";
+import { twMerge } from "tailwind-merge";
 
 const variants = {
   default:
-    "border border-white/10 bg-slate-900/70 backdrop-blur-xl",
+    "border border-line bg-surface-1/80 backdrop-blur-xl",
 
   elevated:
-    "border border-white/10 bg-slate-900/80 backdrop-blur-xl shadow-xl shadow-black/20",
+    "border border-line bg-surface-2/80 shadow-raised backdrop-blur-xl",
 
   outline:
-    "border border-white/10 bg-transparent",
+    "border border-line bg-transparent",
 
   glass:
-    "border border-white/10 bg-white/[0.03] backdrop-blur-2xl",
+    "border border-line bg-white/[0.03] backdrop-blur-2xl",
 };
 
 const paddings = {
@@ -31,13 +32,15 @@ export default function Card({
 }) {
   return (
     <div
-      className={clsx(
-        "rounded-2xl transition-all duration-200",
-        variants[variant] || variants.default,
-        paddings[padding] || paddings.md,
-        hover &&
-          "hover:-translate-y-1 hover:border-cyan-400/20 hover:shadow-lg hover:shadow-cyan-500/10",
-        className
+      className={twMerge(
+        clsx(
+          "rounded-card transition-all duration-200",
+          variants[variant] || variants.default,
+          paddings[padding] || paddings.md,
+          hover &&
+            "hover:-translate-y-1 hover:border-accent/30 hover:shadow-raised",
+          className
+        )
       )}
       {...props}
     >

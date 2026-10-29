@@ -4,6 +4,7 @@ import { LogOut, X } from "lucide-react";
 import LogoMark from "../brand/LogoMark";
 import { useAuth } from "../../context/AuthContext";
 import { menuItems } from "./menuItems";
+import Button from "../ui/Button";
 
 function SidebarContent({ onNavigate }) {
   const navigate = useNavigate();
@@ -36,14 +37,16 @@ function SidebarContent({ onNavigate }) {
         </NavLink>
 
         {/* Close (mobile only) */}
-        <button
-          type="button"
+        <Button
+          plain
+          size="icon"
+          variant="ghost"
           onClick={onNavigate}
           aria-label="Close navigation"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface-2 hover:text-ink lg:hidden"
+          className="shrink-0 lg:hidden"
         >
           <X size={18} />
-        </button>
+        </Button>
       </div>
 
       {/* Navigation */}
@@ -98,14 +101,16 @@ function SidebarContent({ onNavigate }) {
 
       {/* Bottom */}
       <div className="border-t border-line p-3">
-        <button
-          type="button"
+        <Button
+          plain
+          size="sm"
+          variant="dangerGhost"
           onClick={handleLogout}
-          className="group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-[13px] font-medium text-muted transition-colors hover:bg-red-500/10 hover:text-red-300"
+          leftIcon={<LogOut size={16} className="transition group-hover:translate-x-0.5" />}
+          className="group h-auto w-full justify-start gap-3 py-2.5 text-[13px] font-medium text-muted"
         >
-          <LogOut size={16} className="transition group-hover:translate-x-0.5" />
-          <span>Log out</span>
-        </button>
+          Log out
+        </Button>
       </div>
     </>
   );

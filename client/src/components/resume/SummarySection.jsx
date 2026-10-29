@@ -1,15 +1,14 @@
+import { fieldClass } from "../../styles/fieldClasses";
 import { useState } from "react";
 import toast from "react-hot-toast";
 import { generateAISummary } from "../../services/resumeService";
+import Button from "../ui/Button";
 
 export default function SummarySection({
   resumeData,
   setResumeData,
 }) {
   const [loading, setLoading] = useState(false);
-
-  const inputClass =
-    "w-full rounded-xl border border-slate-700 bg-slate-800 px-4 py-3 text-white outline-none focus:border-blue-500";
 
   // Always protect array-based fields
   const experiences = Array.isArray(resumeData.experience)
@@ -90,19 +89,19 @@ export default function SummarySection({
 
   return (
     <div className="space-y-5">
-      <h2 className="text-2xl font-bold text-white">
+      <h2 className="text-xl font-semibold text-ink">
         AI Resume Summary
       </h2>
 
       {/* Job Title */}
       <div>
-        <label className="mb-2 block text-sm text-slate-300">
+        <label className="mb-2 block text-sm text-muted">
           Job Title
         </label>
 
         <input
           type="text"
-          className={inputClass}
+          className={fieldClass}
           placeholder="Full Stack Developer"
           value={resumeData.jobTitle || ""}
           onChange={(e) =>
@@ -116,11 +115,11 @@ export default function SummarySection({
 
       {/* Experience Information */}
       <div>
-        <label className="mb-2 block text-sm text-slate-300">
+        <label className="mb-2 block text-sm text-muted">
           Experience
         </label>
 
-        <div className="rounded-xl border border-slate-700 bg-slate-800 px-4 py-3 text-sm text-slate-400">
+        <div className="rounded-xl border border-line bg-surface-2 px-4 py-3 text-sm text-muted">
           {experiences.length === 0
             ? "No experience added. Add experience in the Experience section below."
             : `${experiences.length} experience ${
@@ -128,7 +127,7 @@ export default function SummarySection({
               } added`}
         </div>
 
-        <p className="mt-2 text-xs text-slate-500">
+        <p className="mt-2 text-xs text-faint">
           AI will automatically use your Experience section when generating
           the summary.
         </p>
@@ -136,13 +135,13 @@ export default function SummarySection({
 
       {/* Skills */}
       <div>
-        <label className="mb-2 block text-sm text-slate-300">
+        <label className="mb-2 block text-sm text-muted">
           Skills
         </label>
 
         <input
           type="text"
-          className={inputClass}
+          className={fieldClass}
           placeholder="React, Node.js, MongoDB"
           value={skills.join(", ")}
           onChange={(e) =>
@@ -159,26 +158,27 @@ export default function SummarySection({
       </div>
 
       {/* AI Generate Button */}
-      <button
+      <Button
+        plain
         type="button"
         onClick={handleGenerate}
         disabled={loading}
-        className="w-full rounded-xl bg-purple-600 px-5 py-3 font-semibold text-white transition hover:bg-purple-700 disabled:cursor-not-allowed disabled:opacity-50"
+        fullWidth
       >
         {loading
           ? "Generating..."
           : "✨ Generate AI Summary"}
-      </button>
+      </Button>
 
       {/* Summary */}
       <div>
-        <label className="mb-2 block text-sm text-slate-300">
+        <label className="mb-2 block text-sm text-muted">
           Professional Summary
         </label>
 
         <textarea
           rows={8}
-          className={inputClass}
+          className={fieldClass}
           placeholder="Your professional summary..."
           value={resumeData.summary || ""}
           onChange={handleSummaryChange}

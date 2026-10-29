@@ -39,7 +39,7 @@ export default function TemplateSelector({
 
   return (
     <div>
-      <h2 className="mb-5 text-2xl font-bold text-white">
+      <h2 className="mb-5 text-xl font-semibold text-ink">
         Resume Template
       </h2>
 
@@ -50,15 +50,15 @@ export default function TemplateSelector({
             onClick={() => selectTemplate(template.id)}
             className={`rounded-xl border p-4 transition-all ${
               resumeData.template === template.id
-                ? "border-blue-500 bg-slate-800"
-                : "border-slate-700 bg-slate-900 hover:border-slate-500"
+                ? "border-accent bg-surface-2"
+                : "border-line bg-surface-1/60 hover:border-muted"
             }`}
           >
             <div
               className={`mb-3 h-20 rounded-lg ${template.color}`}
             />
 
-            <h3 className="font-semibold text-white">
+            <h3 className="font-semibold text-ink">
               {template.name}
             </h3>
           </button>

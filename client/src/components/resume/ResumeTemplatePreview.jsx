@@ -29,7 +29,7 @@ export default function ResumePreview({ resumeData }) {
 
   return (
     <div>
-      <h2 className="mb-6 text-xl font-semibold text-white">
+      <h2 className="mb-6 text-xl font-semibold text-ink">
         Live Resume Preview
       </h2>
 

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Menu } from "lucide-react";
 
 import Container from "../ui/Container";
+import Button from "../ui/Button";
 import NavLogo from "./NavLogo";
 import DesktopMenu from "./DesktopMenu";
 import MobileDrawer from "./MobileDrawer";
@@ -44,16 +45,18 @@ export default function Navbar() {
 
           <DesktopMenu />
 
-          <button
-            type="button"
+          <Button
+            plain
+            size="iconMd"
+            variant="ghost"
             onClick={() => setOpen((prev) => !prev)}
             aria-label={open ? "Close menu" : "Open menu"}
             aria-expanded={open}
             aria-controls="mobile-nav"
-            className="flex h-10 w-10 items-center justify-center rounded-lg border border-line text-muted transition-colors hover:bg-surface-2 hover:text-ink lg:hidden"
+            className="border border-line lg:hidden"
           >
             <Menu size={20} />
-          </button>
+          </Button>
         </div>
       </Container>
 

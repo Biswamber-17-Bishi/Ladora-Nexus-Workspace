@@ -1,16 +1,15 @@
+import { fieldClass } from "../../styles/fieldClasses";
 import { Plus, Trash2, Sparkles } from "lucide-react";
 import { useState } from "react";
 import toast from "react-hot-toast";
 import { generateAIProject } from "../../services/resumeService";
+import Button from "../ui/Button";
 
 export default function ProjectsSection({
   resumeData,
   setResumeData,
 }) {
   const [loadingIndex, setLoadingIndex] = useState(null);
-
-  const inputClass =
-    "w-full rounded-xl border border-slate-700 bg-slate-800 px-4 py-3 text-white outline-none focus:border-blue-500";
 
   const addProject = () => {
     setResumeData((prev) => ({
@@ -78,39 +77,43 @@ export default function ProjectsSection({
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-bold text-white">
+        <h2 className="text-xl font-semibold text-ink">
           Projects
         </h2>
 
-        <button
+        <Button
+          plain
+          size="sm"
           onClick={addProject}
-          className="flex items-center gap-2 rounded-xl bg-green-600 px-4 py-2 text-white hover:bg-green-700"
+          leftIcon={<Plus size={18} />}
         >
-          <Plus size={18} />
           Add
-        </button>
+        </Button>
       </div>
 
       {resumeData.projects.map((project, index) => (
         <div
           key={index}
-          className="space-y-4 rounded-2xl border border-slate-700 bg-slate-900 p-5"
+          className="space-y-4 rounded-xl border border-line bg-surface-2 p-5"
         >
           <div className="flex items-center justify-between">
-            <h3 className="font-semibold text-white">
+            <h3 className="font-semibold text-ink">
               Project #{index + 1}
             </h3>
 
-            <button
+            <Button
+              plain
+              size="icon"
+              variant="dangerGhost"
               onClick={() => removeProject(index)}
-              className="text-red-500"
+              aria-label={`Remove project ${index + 1}`}
             >
               <Trash2 size={18} />
-            </button>
+            </Button>
           </div>
 
           <input
-            className={inputClass}
+            className={fieldClass}
             placeholder="Project Title"
             value={project.title}
             onChange={(e) =>
@@ -119,7 +122,7 @@ export default function ProjectsSection({
           />
 
           <input
-            className={inputClass}
+            className={fieldClass}
             placeholder="Technologies (React, Node.js, MongoDB...)"
             value={project.technologies}
             onChange={(e) =>
@@ -128,7 +131,7 @@ export default function ProjectsSection({
           />
 
           <input
-            className={inputClass}
+            className={fieldClass}
             placeholder="GitHub URL"
             value={project.github}
             onChange={(e) =>
@@ -137,7 +140,7 @@ export default function ProjectsSection({
           />
 
           <input
-            className={inputClass}
+            className={fieldClass}
             placeholder="Live Demo URL"
             value={project.live}
             onChange={(e) =>
@@ -145,21 +148,21 @@ export default function ProjectsSection({
             }
           />
 
-          <button
+          <Button
+            plain
+            size="sm"
             onClick={() => handleGenerateAI(index)}
             disabled={loadingIndex === index}
-            className="flex items-center gap-2 rounded-xl bg-purple-600 px-4 py-2 text-white hover:bg-purple-700 disabled:opacity-50"
+            leftIcon={<Sparkles size={18} />}
           >
-            <Sparkles size={18} />
-
             {loadingIndex === index
               ? "Generating..."
               : "✨ AI Generate Description"}
-          </button>
+          </Button>
 
           <textarea
             rows={7}
-            className={inputClass}
+            className={fieldClass}
             placeholder="Project Description"
             value={project.description}
             onChange={(e) =>

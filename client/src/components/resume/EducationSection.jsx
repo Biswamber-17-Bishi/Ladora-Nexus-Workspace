@@ -1,4 +1,6 @@
+import { fieldClass } from "../../styles/fieldClasses";
 import { Plus, Trash2 } from "lucide-react";
+import Button from "../ui/Button";
 
 export default function EducationSection({
   resumeData,
@@ -37,27 +39,25 @@ export default function EducationSection({
     }));
   };
 
-  const inputClass =
-    "w-full rounded-xl border border-slate-700 bg-slate-800 px-4 py-3 text-white outline-none focus:border-blue-500";
-
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-bold text-white">
+        <h2 className="text-xl font-semibold text-ink">
           Education
         </h2>
 
-        <button
+        <Button
+          plain
+          size="sm"
           onClick={addEducation}
-          className="flex items-center gap-2 rounded-xl bg-green-600 px-4 py-2 font-semibold text-white hover:bg-green-700"
+          leftIcon={<Plus size={18} />}
         >
-          <Plus size={18} />
           Add
-        </button>
+        </Button>
       </div>
 
       {resumeData.education.length === 0 && (
-        <p className="text-slate-400">
+        <p className="text-muted">
           No education added.
         </p>
       )}
@@ -65,23 +65,26 @@ export default function EducationSection({
       {resumeData.education.map((edu, index) => (
         <div
           key={index}
-          className="space-y-4 rounded-2xl border border-slate-700 bg-slate-900 p-5"
+          className="space-y-4 rounded-xl border border-line bg-surface-2 p-5"
         >
           <div className="flex items-center justify-between">
-            <h3 className="font-semibold text-white">
+            <h3 className="font-semibold text-ink">
               Education #{index + 1}
             </h3>
 
-            <button
+            <Button
+              plain
+              size="icon"
+              variant="dangerGhost"
               onClick={() => removeEducation(index)}
-              className="text-red-500 hover:text-red-600"
+              aria-label={`Remove education ${index + 1}`}
             >
               <Trash2 size={20} />
-            </button>
+            </Button>
           </div>
 
           <input
-            className={inputClass}
+            className={fieldClass}
             placeholder="Degree"
             value={edu.degree}
             onChange={(e) =>
@@ -90,7 +93,7 @@ export default function EducationSection({
           />
 
           <input
-            className={inputClass}
+            className={fieldClass}
             placeholder="College / University"
             value={edu.institute}
             onChange={(e) =>
@@ -100,7 +103,7 @@ export default function EducationSection({
 
           <div className="grid grid-cols-2 gap-4">
             <input
-              className={inputClass}
+              className={fieldClass}
               placeholder="Passing Year"
               value={edu.year}
               onChange={(e) =>
@@ -109,7 +112,7 @@ export default function EducationSection({
             />
 
             <input
-              className={inputClass}
+              className={fieldClass}
               placeholder="CGPA / Percentage"
               value={edu.cgpa}
               onChange={(e) =>

@@ -2,6 +2,9 @@ import { useState } from "react";
 import toast from "react-hot-toast";
 import { generateCoverLetter } from "../../services/resumeService";
 
+import Button from "../ui/Button";
+import { fieldClass } from "../../styles/fieldClasses";
+
 export default function CoverLetterSection({ resumeData }) {
   const [company, setCompany] = useState("");
   const [jobTitle, setJobTitle] = useState("");
@@ -55,9 +58,9 @@ export default function CoverLetterSection({ resumeData }) {
   };
 
   return (
-    <div className="rounded-3xl border border-slate-800 bg-slate-900 p-6">
+    <div className="rounded-card border border-line bg-surface-1 p-6">
 
-      <h2 className="mb-6 text-2xl font-bold text-white">
+      <h2 className="mb-6 text-xl font-semibold text-ink">
         AI Cover Letter Generator
       </h2>
 
@@ -68,7 +71,7 @@ export default function CoverLetterSection({ resumeData }) {
           placeholder="Company Name"
           value={company}
           onChange={(e) => setCompany(e.target.value)}
-          className="w-full rounded-xl border border-slate-700 bg-slate-800 p-3 text-white outline-none"
+          className={fieldClass}
         />
 
         <input
@@ -76,7 +79,7 @@ export default function CoverLetterSection({ resumeData }) {
           placeholder="Job Title"
           value={jobTitle}
           onChange={(e) => setJobTitle(e.target.value)}
-          className="w-full rounded-xl border border-slate-700 bg-slate-800 p-3 text-white outline-none"
+          className={fieldClass}
         />
 
         <textarea
@@ -84,16 +87,16 @@ export default function CoverLetterSection({ resumeData }) {
           placeholder="Paste Job Description (Optional)"
           value={jobDescription}
           onChange={(e) => setJobDescription(e.target.value)}
-          className="w-full rounded-xl border border-slate-700 bg-slate-800 p-3 text-white outline-none"
+          className={fieldClass}
         />
 
-        <button
+        <Button
+          plain
           onClick={handleGenerate}
           disabled={loading}
-          className="rounded-xl bg-purple-600 px-6 py-3 font-semibold text-white hover:bg-purple-700 disabled:opacity-60"
         >
           {loading ? "Generating..." : "Generate Cover Letter"}
-        </button>
+        </Button>
 
       </div>
 
@@ -102,20 +105,21 @@ export default function CoverLetterSection({ resumeData }) {
 
           <div className="mb-4 flex items-center justify-between">
 
-            <h3 className="text-xl font-bold text-white">
+            <h3 className="text-xl font-bold text-ink">
               Generated Cover Letter
             </h3>
 
-            <button
+            <Button
+              plain
+              size="sm"
               onClick={handleCopy}
-              className="rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
             >
               Copy
-            </button>
+            </Button>
 
           </div>
 
-          <div className="whitespace-pre-wrap rounded-xl border border-slate-700 bg-slate-800 p-5 text-slate-300">
+          <div className="whitespace-pre-wrap rounded-xl border border-line bg-surface-2 p-5 text-muted">
             {coverLetter}
           </div>
 

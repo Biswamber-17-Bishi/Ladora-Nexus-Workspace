@@ -10,7 +10,7 @@ export default function ErrorState({
   return (
     <div
       className={clsx(
-        "flex flex-col items-center justify-center rounded-2xl border border-red-500/20 bg-red-500/5 p-10 text-center",
+        "flex flex-col items-center justify-center rounded-card border border-red-500/20 bg-red-500/5 p-10 text-center",
         className
       )}
     >
@@ -21,12 +21,12 @@ export default function ErrorState({
         />
       </div>
 
-      <h3 className="text-lg font-semibold text-white">
+      <h3 className="text-lg font-semibold text-ink">
         {title}
       </h3>
 
       {description && (
-        <p className="mt-2 max-w-md text-sm leading-6 text-slate-400">
+        <p className="mt-2 max-w-md text-sm leading-6 text-muted">
           {description}
         </p>
       )}

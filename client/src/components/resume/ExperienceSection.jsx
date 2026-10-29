@@ -1,7 +1,9 @@
+import { fieldClass } from "../../styles/fieldClasses";
 import { Plus, Trash2, Sparkles } from "lucide-react";
 import { useState } from "react";
 import toast from "react-hot-toast";
 import { generateAIExperience } from "../../services/resumeService";
+import Button from "../ui/Button";
 
 export default function ExperienceSection({
   resumeData,
@@ -13,9 +15,6 @@ export default function ExperienceSection({
   const experiences = Array.isArray(resumeData.experience)
     ? resumeData.experience
     : [];
-
-  const inputClass =
-    "w-full rounded-xl border border-slate-700 bg-slate-800 px-4 py-3 text-white outline-none focus:border-blue-500";
 
   // ==========================
   // Add Experience
@@ -124,23 +123,24 @@ export default function ExperienceSection({
 
       {/* Header */}
       <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-bold text-white">
+        <h2 className="text-xl font-semibold text-ink">
           Experience
         </h2>
 
-        <button
+        <Button
+          plain
+          size="sm"
           type="button"
           onClick={addExperience}
-          className="flex items-center gap-2 rounded-xl bg-green-600 px-4 py-2 font-semibold text-white transition hover:bg-green-700"
+          leftIcon={<Plus size={18} />}
         >
-          <Plus size={18} />
           Add
-        </button>
+        </Button>
       </div>
 
       {/* Empty State */}
       {experiences.length === 0 && (
-        <p className="text-slate-400">
+        <p className="text-muted">
           No experience added.
         </p>
       )}
@@ -149,29 +149,31 @@ export default function ExperienceSection({
       {experiences.map((exp, index) => (
         <div
           key={index}
-          className="space-y-4 rounded-2xl border border-slate-700 bg-slate-900 p-5"
+          className="space-y-4 rounded-xl border border-line bg-surface-2 p-5"
         >
 
           {/* Experience Header */}
           <div className="flex items-center justify-between">
-            <h3 className="font-semibold text-white">
+            <h3 className="font-semibold text-ink">
               Experience #{index + 1}
             </h3>
 
-            <button
+            <Button
+              plain
+              size="icon"
+              variant="dangerGhost"
               type="button"
               onClick={() => removeExperience(index)}
-              className="text-red-500 transition hover:text-red-600"
               aria-label={`Remove experience ${index + 1}`}
             >
               <Trash2 size={20} />
-            </button>
+            </Button>
           </div>
 
           {/* Company */}
           <input
             type="text"
-            className={inputClass}
+            className={fieldClass}
             placeholder="Company Name"
             value={exp.company || ""}
             onChange={(e) =>
@@ -186,7 +188,7 @@ export default function ExperienceSection({
           {/* Role */}
           <input
             type="text"
-            className={inputClass}
+            className={fieldClass}
             placeholder="Job Role"
             value={exp.role || ""}
             onChange={(e) =>
@@ -201,7 +203,7 @@ export default function ExperienceSection({
           {/* Duration */}
           <input
             type="text"
-            className={inputClass}
+            className={fieldClass}
             placeholder="Duration (e.g. Jan 2023 - Dec 2024)"
             value={exp.duration || ""}
             onChange={(e) =>
@@ -214,23 +216,23 @@ export default function ExperienceSection({
           />
 
           {/* AI Generator */}
-          <button
+          <Button
+            plain
+            size="sm"
             type="button"
             onClick={() => handleGenerateAI(index)}
             disabled={loadingIndex === index}
-            className="flex items-center gap-2 rounded-xl bg-purple-600 px-4 py-2 font-semibold text-white transition hover:bg-purple-700 disabled:cursor-not-allowed disabled:opacity-50"
+            leftIcon={<Sparkles size={18} />}
           >
-            <Sparkles size={18} />
-
             {loadingIndex === index
               ? "Generating..."
               : "AI Generate Experience"}
-          </button>
+          </Button>
 
           {/* Description */}
           <textarea
             rows={8}
-            className={inputClass}
+            className={fieldClass}
             placeholder="Professional experience..."
             value={exp.description || ""}
             onChange={(e) =>

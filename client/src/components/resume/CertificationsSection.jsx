@@ -2,14 +2,14 @@ import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import toast from "react-hot-toast";
 
+import Button from "../ui/Button";
+import { fieldClass } from "../../styles/fieldClasses";
+
 export default function CertificationsSection({
   resumeData,
   setResumeData,
 }) {
   const [certificate, setCertificate] = useState("");
-
-  const inputClass =
-    "w-full rounded-xl border border-slate-700 bg-slate-800 px-4 py-3 text-white outline-none focus:border-blue-500";
 
   const addCertificate = () => {
     const value = certificate.trim();
@@ -44,41 +44,47 @@ export default function CertificationsSection({
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-bold text-white">
+        <h2 className="text-xl font-semibold text-ink">
           Certifications
         </h2>
       </div>
 
       <div className="flex gap-3">
         <input
-          className={inputClass}
+          className={fieldClass}
           placeholder="AWS Certified Cloud Practitioner"
           value={certificate}
           onChange={(e) => setCertificate(e.target.value)}
         />
 
-        <button
+        <Button
+          plain
+          size="icon"
           onClick={addCertificate}
-          className="rounded-xl bg-green-600 px-5 text-white hover:bg-green-700"
+          aria-label="Add certification"
+          className="h-11 w-11 shrink-0"
         >
           <Plus size={18} />
-        </button>
+        </Button>
       </div>
 
       <div className="space-y-3">
         {resumeData.certifications.map((cert, index) => (
           <div
             key={index}
-            className="flex items-center justify-between rounded-xl bg-slate-800 px-4 py-3 text-white"
+            className="flex items-center justify-between rounded-xl border border-line bg-surface-2 px-4 py-3 text-ink"
           >
             <span>{cert}</span>
 
-            <button
+            <Button
+              plain
+              size="icon"
+              variant="dangerGhost"
               onClick={() => removeCertificate(index)}
-              className="text-red-500 hover:text-red-600"
+              aria-label={`Remove ${cert}`}
             >
               <Trash2 size={18} />
-            </button>
+            </Button>
           </div>
         ))}
       </div>

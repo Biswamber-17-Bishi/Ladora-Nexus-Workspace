@@ -27,10 +27,10 @@ ReactDOM.createRoot(document.getElementById("root")).render(
           duration: 3000,
 
           style: {
-            background: "#0f172a",
-            color: "#ffffff",
-            border: "1px solid #334155",
-            borderRadius: "10px",
+            background: "#151d2d",
+            color: "#f9fafb",
+            border: "1px solid #273244",
+            borderRadius: "12px",
           },
 
           success: {

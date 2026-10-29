@@ -1,7 +1,9 @@
+import { fieldClass } from "../../styles/fieldClasses";
 import { useState } from "react";
 import { Plus, Trash2, Sparkles } from "lucide-react";
 import toast from "react-hot-toast";
 import { generateAISkills } from "../../services/resumeService";
+import Button from "../ui/Button";
 
 export default function SkillsSection({
   resumeData,
@@ -9,9 +11,6 @@ export default function SkillsSection({
 }) {
   const [skill, setSkill] = useState("");
   const [loading, setLoading] = useState(false);
-
-  const inputClass =
-    "w-full rounded-xl border border-slate-700 bg-slate-800 px-4 py-3 text-white outline-none focus:border-blue-500";
 
   const addSkill = () => {
     const value = skill.trim();
@@ -74,49 +73,55 @@ export default function SkillsSection({
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-bold text-white">
+        <h2 className="text-xl font-semibold text-ink">
           Skills
         </h2>
 
-        <button
+        <Button
+          plain
+          size="sm"
           onClick={handleGenerateSkills}
           disabled={loading}
-          className="flex items-center gap-2 rounded-xl bg-purple-600 px-4 py-2 font-semibold text-white hover:bg-purple-700 disabled:opacity-50"
+          leftIcon={<Sparkles size={18} />}
         >
-          <Sparkles size={18} />
-
           {loading ? "Generating..." : "✨ AI Suggest Skills"}
-        </button>
+        </Button>
       </div>
 
       <div className="flex gap-3">
         <input
-          className={inputClass}
+          className={fieldClass}
           placeholder="Enter Skill"
           value={skill}
           onChange={(e) => setSkill(e.target.value)}
         />
 
-        <button
+        <Button
+          plain
+          size="icon"
           onClick={addSkill}
-          className="rounded-xl bg-green-600 px-5 text-white hover:bg-green-700"
+          aria-label="Add skill"
+          className="h-11 w-11 shrink-0"
         >
           <Plus size={18} />
-        </button>
+        </Button>
       </div>
 
       <div className="flex flex-wrap gap-3">
         {resumeData.skills.map((item, index) => (
           <div
             key={index}
-            className="flex items-center gap-2 rounded-full bg-blue-600 px-4 py-2 text-white"
+            className="flex items-center gap-2 rounded-full border border-accent/30 bg-accent/10 px-3 py-1.5 text-sm text-ink"
           >
             <span>{item}</span>
 
             <button
+              type="button"
               onClick={() => removeSkill(index)}
+              aria-label={`Remove skill ${item}`}
+              className="text-muted transition-colors hover:text-red-300"
             >
-              <Trash2 size={16} />
+              <Trash2 size={14} />
             </button>
           </div>
         ))}

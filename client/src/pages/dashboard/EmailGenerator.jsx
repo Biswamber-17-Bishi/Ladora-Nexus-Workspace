@@ -1,3 +1,4 @@
+import { fieldClass } from "../../styles/fieldClasses";
 import { useState } from "react";
 import toast from "react-hot-toast";
 import {
@@ -24,9 +25,6 @@ export default function EmailGenerator() {
   });
 
   const [loading, setLoading] = useState(false);
-
-  const inputClass =
-    "w-full rounded-xl border border-slate-700 bg-slate-800 px-4 py-3 text-white outline-none transition placeholder:text-slate-500 focus:border-blue-500";
 
   // ==========================
   // Handle Form Change
@@ -203,7 +201,7 @@ export default function EmailGenerator() {
                   name="recipient"
                   value={formData.recipient}
                   onChange={handleChange}
-                  className={inputClass}
+                  className={fieldClass}
                   placeholder="HR Manager, Professor, Client..."
                 />
               </div>
@@ -219,7 +217,7 @@ export default function EmailGenerator() {
                   name="purpose"
                   value={formData.purpose}
                   onChange={handleChange}
-                  className={inputClass}
+                  className={fieldClass}
                   placeholder="Apply for an internship..."
                 />
               </div>
@@ -234,7 +232,7 @@ export default function EmailGenerator() {
                   name="tone"
                   value={formData.tone}
                   onChange={handleChange}
-                  className={inputClass}
+                  className={fieldClass}
                 >
                   <option>Professional</option>
                   <option>Formal</option>
@@ -258,7 +256,7 @@ export default function EmailGenerator() {
                   name="context"
                   value={formData.context}
                   onChange={handleChange}
-                  className={inputClass}
+                  className={fieldClass}
                   placeholder="Provide important information that should be included in the email..."
                 />
               </div>
@@ -339,7 +337,7 @@ export default function EmailGenerator() {
                       subject: e.target.value,
                     }))
                   }
-                  className={inputClass}
+                  className={fieldClass}
                   placeholder="AI generated subject will appear here..."
                 />
               </div>
@@ -370,7 +368,7 @@ export default function EmailGenerator() {
                       body: e.target.value,
                     }))
                   }
-                  className={inputClass}
+                  className={fieldClass}
                   placeholder="Your generated email will appear here..."
                 />
               </div>

@@ -3,6 +3,7 @@ import { Menu, LogOut } from "lucide-react";
 
 import { useAuth } from "../../context/AuthContext";
 import { menuItems } from "./menuItems";
+import Button from "../ui/Button";
 
 const greetings = [
   "Good morning",
@@ -33,14 +34,16 @@ export default function Topbar({ onMenuClick }) {
   return (
     <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b border-line bg-bg/90 px-4 backdrop-blur-xl sm:px-6 lg:px-8">
       {/* Mobile menu */}
-      <button
-        type="button"
+      <Button
+        plain
+        size="iconMd"
+        variant="ghost"
         onClick={onMenuClick}
         aria-label="Open navigation menu"
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-line text-muted transition-colors hover:bg-surface-2 hover:text-ink lg:hidden"
+        className="shrink-0 border border-line lg:hidden"
       >
         <Menu size={20} />
-      </button>
+      </Button>
 
       {/* Title */}
       <div className="min-w-0 flex-1">
@@ -61,14 +64,16 @@ export default function Topbar({ onMenuClick }) {
           {initials || "U"}
         </span>
 
-        <button
-          type="button"
+        <Button
+          plain
+          size="icon"
+          variant="dangerGhost"
           onClick={logout}
           aria-label="Log out"
-          className="flex h-9 w-9 items-center justify-center rounded-lg text-muted transition-colors hover:bg-red-500/10 hover:text-red-300"
+          className="shrink-0 text-muted"
         >
           <LogOut size={18} />
-        </button>
+        </Button>
       </div>
     </header>
   );

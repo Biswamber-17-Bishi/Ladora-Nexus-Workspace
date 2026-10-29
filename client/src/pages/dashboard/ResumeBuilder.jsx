@@ -19,6 +19,8 @@ import {
   downloadResume,
 } from "../../services/resumeService";
 
+import Button from "../../components/ui/Button";
+
 export default function ResumeBuilder() {
   const [resumeId, setResumeId] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -153,39 +155,40 @@ export default function ResumeBuilder() {
       <div className="space-y-6">
 
         {/* Header */}
-        <div className="rounded-3xl border border-slate-800 bg-slate-900 p-8 shadow-xl">
-          <h1 className="text-4xl font-bold text-white">
+        <div className="rounded-card border border-line bg-surface-1 p-8 shadow-xl">
+          <h1 className="text-3xl font-bold tracking-tight text-ink sm:text-4xl">
             AI Resume Builder
           </h1>
 
-          <p className="mt-3 text-slate-400">
+          <p className="mt-3 text-muted">
             Create ATS-friendly professional resumes with AI assistance.
           </p>
 
           <div className="mt-6 flex gap-4">
-            <button
+            <Button
+              plain
               type="button"
               onClick={handleSave}
               disabled={saving}
-              className="rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {saving
                 ? "💾 Saving..."
                 : resumeId
                   ? "💾 Update Resume"
                   : "💾 Save Resume"}
-            </button>
+            </Button>
 
-            <button
+            <Button
+              plain
+              variant="secondary"
               type="button"
               onClick={handleDownload}
               disabled={downloading}
-              className="rounded-xl bg-green-600 px-6 py-3 font-semibold text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {downloading
                 ? "📄 Downloading..."
                 : "📄 Download PDF"}
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -195,56 +198,56 @@ export default function ResumeBuilder() {
           {/* Left Panel */}
           <div className="col-span-12 space-y-6 lg:col-span-4">
 
-            <div className="rounded-3xl border border-slate-800 bg-slate-900 p-6">
+            <div className="rounded-card border border-line bg-surface-1 p-6">
               <TemplateSelector
                 resumeData={resumeData}
                 setResumeData={setResumeData}
               />
             </div>
 
-            <div className="rounded-3xl border border-slate-800 bg-slate-900 p-6">
+            <div className="rounded-card border border-line bg-surface-1 p-6">
               <PersonalInfo
                 resumeData={resumeData}
                 setResumeData={setResumeData}
               />
             </div>
 
-            <div className="rounded-3xl border border-slate-800 bg-slate-900 p-6">
+            <div className="rounded-card border border-line bg-surface-1 p-6">
               <SummarySection
                 resumeData={resumeData}
                 setResumeData={setResumeData}
               />
             </div>
 
-            <div className="rounded-3xl border border-slate-800 bg-slate-900 p-6">
+            <div className="rounded-card border border-line bg-surface-1 p-6">
               <EducationSection
                 resumeData={resumeData}
                 setResumeData={setResumeData}
               />
             </div>
 
-            <div className="rounded-3xl border border-slate-800 bg-slate-900 p-6">
+            <div className="rounded-card border border-line bg-surface-1 p-6">
               <ExperienceSection
                 resumeData={resumeData}
                 setResumeData={setResumeData}
               />
             </div>
 
-            <div className="rounded-3xl border border-slate-800 bg-slate-900 p-6">
+            <div className="rounded-card border border-line bg-surface-1 p-6">
               <SkillsSection
                 resumeData={resumeData}
                 setResumeData={setResumeData}
               />
             </div>
 
-            <div className="rounded-3xl border border-slate-800 bg-slate-900 p-6">
+            <div className="rounded-card border border-line bg-surface-1 p-6">
               <ProjectsSection
                 resumeData={resumeData}
                 setResumeData={setResumeData}
               />
             </div>
 
-            <div className="rounded-3xl border border-slate-800 bg-slate-900 p-6">
+            <div className="rounded-card border border-line bg-surface-1 p-6">
               <CertificationsSection
                 resumeData={resumeData}
                 setResumeData={setResumeData}
@@ -256,7 +259,7 @@ export default function ResumeBuilder() {
           {/* Right Panel */}
           <div className="col-span-12 space-y-6 lg:col-span-8">
 
-            <div className="rounded-3xl border border-slate-800 bg-slate-900 p-6">
+            <div className="rounded-card border border-line bg-surface-1 p-6">
               <ResumeTemplatePreview
                 resumeData={resumeData}
               />

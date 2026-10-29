@@ -12,11 +12,13 @@ export default function LoadingSpinner({
   size = "md",
   className = "",
 }) {
+  const px = typeof size === "number" ? size : sizes[size] || sizes.md;
+
   return (
     <Loader2
-      size={sizes[size] || sizes.md}
+      size={px}
       className={clsx(
-        "animate-spin text-cyan-400",
+        "animate-spin text-cyan",
         className
       )}
       aria-hidden="true"

@@ -1,3 +1,5 @@
+import { fieldClass } from "../../styles/fieldClasses";
+
 export default function PersonalInfo({ resumeData, setResumeData }) {
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -11,18 +13,15 @@ export default function PersonalInfo({ resumeData, setResumeData }) {
     }));
   };
 
-  const inputClass =
-    "w-full rounded-xl border border-slate-700 bg-slate-800 px-4 py-3 text-white outline-none transition focus:border-blue-500";
-
   return (
     <div className="space-y-5">
-      <h2 className="text-2xl font-bold text-white">
+      <h2 className="text-xl font-semibold text-ink">
         Personal Information
       </h2>
 
       {/* Full Name */}
       <div>
-        <label className="mb-2 block text-sm text-slate-300">
+        <label className="mb-2 block text-sm text-muted">
           Full Name
         </label>
         <input
@@ -31,13 +30,13 @@ export default function PersonalInfo({ resumeData, setResumeData }) {
           value={resumeData.personalInfo.fullName}
           onChange={handleChange}
           placeholder="John Doe"
-          className={inputClass}
+          className={fieldClass}
         />
       </div>
 
       {/* Email */}
       <div>
-        <label className="mb-2 block text-sm text-slate-300">
+        <label className="mb-2 block text-sm text-muted">
           Email
         </label>
         <input
@@ -46,13 +45,13 @@ export default function PersonalInfo({ resumeData, setResumeData }) {
           value={resumeData.personalInfo.email}
           onChange={handleChange}
           placeholder="john@example.com"
-          className={inputClass}
+          className={fieldClass}
         />
       </div>
 
       {/* Phone */}
       <div>
-        <label className="mb-2 block text-sm text-slate-300">
+        <label className="mb-2 block text-sm text-muted">
           Phone
         </label>
         <input
@@ -61,13 +60,13 @@ export default function PersonalInfo({ resumeData, setResumeData }) {
           value={resumeData.personalInfo.phone}
           onChange={handleChange}
           placeholder="+91 9876543210"
-          className={inputClass}
+          className={fieldClass}
         />
       </div>
 
       {/* Address */}
       <div>
-        <label className="mb-2 block text-sm text-slate-300">
+        <label className="mb-2 block text-sm text-muted">
           Address
         </label>
         <input
@@ -76,13 +75,13 @@ export default function PersonalInfo({ resumeData, setResumeData }) {
           value={resumeData.personalInfo.address}
           onChange={handleChange}
           placeholder="Bhubaneswar, Odisha"
-          className={inputClass}
+          className={fieldClass}
         />
       </div>
 
       {/* LinkedIn */}
       <div>
-        <label className="mb-2 block text-sm text-slate-300">
+        <label className="mb-2 block text-sm text-muted">
           LinkedIn
         </label>
         <input
@@ -91,13 +90,13 @@ export default function PersonalInfo({ resumeData, setResumeData }) {
           value={resumeData.personalInfo.linkedin}
           onChange={handleChange}
           placeholder="linkedin.com/in/username"
-          className={inputClass}
+          className={fieldClass}
         />
       </div>
 
       {/* GitHub */}
       <div>
-        <label className="mb-2 block text-sm text-slate-300">
+        <label className="mb-2 block text-sm text-muted">
           GitHub
         </label>
         <input
@@ -106,7 +105,7 @@ export default function PersonalInfo({ resumeData, setResumeData }) {
           value={resumeData.personalInfo.github}
           onChange={handleChange}
           placeholder="github.com/username"
-          className={inputClass}
+          className={fieldClass}
         />
       </div>
     </div>
