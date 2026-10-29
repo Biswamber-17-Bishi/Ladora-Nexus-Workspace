@@ -1,71 +1,105 @@
 import { motion } from "framer-motion";
-import { ArrowRight, Play, Sparkles } from "lucide-react";
+import { ArrowRight, Sparkles } from "lucide-react";
 import { Link } from "react-router-dom";
-import { heroStats } from "./heroData";
+
+import Button from "../../components/ui/Button";
+
+const fadeUp = {
+  initial: { opacity: 0, y: 24 },
+  animate: { opacity: 1, y: 0 },
+};
 
 export default function HeroContent() {
   return (
     <motion.div
-      initial={{ opacity: 0, x: -40 }}
-      animate={{ opacity: 1, x: 0 }}
-      transition={{ duration: 0.7 }}
-      className="max-w-xl"
+      variants={fadeUp}
+      initial="initial"
+      animate="animate"
+      transition={{ duration: 0.5 }}
+      className="max-w-2xl"
     >
       {/* Badge */}
-      <div className="inline-flex items-center gap-2 rounded-full border border-blue-500/20 bg-blue-500/10 px-5 py-2 text-sm font-medium text-blue-300 backdrop-blur-md">
-        <Sparkles size={16} />
-        AI Powered Workspace
-      </div>
+      <motion.div
+        variants={fadeUp}
+        transition={{ delay: 0.05 }}
+        className="mb-8 inline-flex items-center gap-2 rounded-full border border-cyan-400/20 bg-cyan-400/10 px-4 py-2"
+      >
+        <Sparkles size={16} className="text-cyan-400" />
+        <span className="text-sm font-medium text-cyan-300">
+          Modern AI Workspace
+        </span>
+      </motion.div>
 
       {/* Heading */}
-      <h1 className="mt-8 text-4xl font-extrabold leading-tight tracking-tight text-white md:text-5xl xl:text-6xl">
-        Build Faster.
+      <motion.h1
+        variants={fadeUp}
+        transition={{ delay: 0.1 }}
+        className="text-5xl font-bold leading-tight tracking-[-0.03em] text-white md:text-6xl lg:text-[4rem]"
+      >
+        Everything You Need,
         <br />
-        Work Smarter.
-        <br />
-        <span className="bg-gradient-to-r from-blue-400 via-cyan-400 to-violet-400 bg-clip-text text-transparent">
-          Powered by AI.
+        <span className="bg-gradient-to-r from-cyan-400 via-blue-400 to-violet-400 bg-clip-text text-transparent">
+          One Intelligent Workspace
         </span>
-      </h1>
+      </motion.h1>
 
       {/* Description */}
-      <p className="mt-8 max-w-lg text-lg leading-8 text-slate-400">
-        One intelligent workspace to chat with AI, analyze PDFs,
-        translate languages, generate emails, summarize documents,
-        manage notes, and automate your daily workflow from one
-        powerful dashboard.
-      </p>
+      <motion.p
+        variants={fadeUp}
+        transition={{ delay: 0.2 }}
+        className="mt-6 max-w-xl text-lg leading-8 text-slate-400"
+      >
+        Ladora Nexus brings AI chat, document intelligence,
+        resume building, translation, voice assistance,
+        image tools, and data analysis into one secure,
+        modern workspace.
+      </motion.p>
 
-      {/* Buttons */}
-      <div className="mt-10 flex flex-wrap items-center gap-4">
-        <Link
-          to="/register"
-          className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-violet-600 px-7 py-4 font-semibold text-white shadow-lg shadow-blue-600/20 transition-all duration-300 hover:-translate-y-1 hover:shadow-blue-500/40"
-        >
-          Get Started
-          <ArrowRight size={18} />
+      {/* CTA */}
+      <motion.div
+        variants={fadeUp}
+        transition={{ delay: 0.3 }}
+        className="mt-10 flex flex-col gap-4 sm:flex-row"
+      >
+        <Link to="/register">
+          <Button
+            size="lg"
+            rightIcon={<ArrowRight size={18} />}
+          >
+            Get Started
+          </Button>
         </Link>
 
-        <button className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-900/60 px-7 py-4 font-medium text-white backdrop-blur-md transition-all duration-300 hover:border-blue-500 hover:bg-slate-800">
-          <Play size={18} />
-          Live Demo
-        </button>
-      </div>
+        <Button
+          size="lg"
+          variant="secondary"
+        >
+          Explore Workspace
+        </Button>
+      </motion.div>
 
-      {/* Stats */}
-      <div className="mt-14 flex flex-wrap gap-10 md:gap-14">
-        {heroStats.map((stat) => (
-          <div key={stat.label}>
-            <h2 className="text-4xl font-bold text-white">
-              {stat.value}
-            </h2>
-
-            <p className="mt-2 text-sm uppercase tracking-wide text-slate-400">
-              {stat.label}
-            </p>
-          </div>
+      {/* Feature Tags */}
+      <motion.div
+        variants={fadeUp}
+        transition={{ delay: 0.4 }}
+        className="mt-10 flex flex-wrap gap-3"
+      >
+        {[
+          "AI Chat",
+          "PDF Intelligence",
+          "Resume Builder",
+          "Translator",
+          "Voice Assistant",
+          "Data Analyzer",
+        ].map((item) => (
+          <span
+            key={item}
+            className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-sm text-slate-300"
+          >
+            {item}
+          </span>
         ))}
-      </div>
+      </motion.div>
     </motion.div>
   );
 }

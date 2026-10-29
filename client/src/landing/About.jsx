@@ -1,146 +1,81 @@
 import { motion } from "framer-motion";
-import {
-  ShieldCheck,
-  Zap,
-  Globe2,
-  BrainCircuit,
-} from "lucide-react";
+import { Zap, Shield, Globe, Brain } from "lucide-react";
 
 const highlights = [
-  {
-    icon: BrainCircuit,
-    title: "AI First",
-    description:
-      "Every feature is designed around AI to help you work smarter, not harder.",
-  },
-  {
-    icon: Zap,
-    title: "Fast Workflow",
-    description:
-      "Complete multiple tasks from one dashboard without switching between apps.",
-  },
-  {
-    icon: Globe2,
-    title: "Built For Everyone",
-    description:
-      "Students, developers, professionals, creators, and businesses can all benefit.",
-  },
-  {
-    icon: ShieldCheck,
-    title: "Secure Platform",
-    description:
-      "Authentication, protected workspaces, and personal AI history for every user.",
-  },
+  { icon: Brain, title: "AI-First Design", description: "Every feature optimized for intelligent, efficient workflows." },
+  { icon: Zap, title: "Instant Switching", description: "Move between tools without losing context or momentum." },
+  { icon: Globe, title: "For Everyone", description: "Students, professionals, creators—all in one platform." },
+  { icon: Shield, title: "Secure & Reliable", description: "Enterprise-grade security with thoughtful, intuitive design." },
 ];
 
 export default function About() {
   return (
-    <section
-      id="about"
-      className="relative py-32"
-    >
-      <div className="mx-auto max-w-7xl px-8 lg:px-20">
+    <section id="about" className="py-20 md:py-28 lg:py-32 relative overflow-hidden">
+      {/* Background */}
+      <div className="absolute inset-0 overflow-hidden">
+        <div className="absolute top-0 left-0 w-96 h-96 bg-purple-600/10 rounded-full blur-3xl"></div>
+      </div>
 
-        {/* Heading */}
-
+      <div className="relative container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        {/* Header */}
         <motion.div
-          initial={{ opacity: 0, y: 35 }}
+          initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          className="mx-auto max-w-3xl text-center"
+          className="text-center mb-16 md:mb-20"
         >
-          <span className="rounded-full border border-violet-500/20 bg-violet-500/10 px-5 py-2 text-sm font-medium text-violet-300">
-            About Ladora Nexus
-          </span>
-
-          <h2 className="mt-6 text-4xl font-bold text-white md:text-5xl">
-            A Gateway To Innovation
+          <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold text-white mb-6">
+            <span className="grad-text">Built for Modern Work</span>
           </h2>
-
-          <p className="mt-6 text-lg leading-8 text-slate-400">
-            Ladora Nexus brings together powerful AI tools into one
-            intelligent workspace. Instead of juggling multiple
-            platforms, everything you need is available from a single,
-            secure dashboard.
+          <p className="text-lg text-gray-400 max-w-2xl mx-auto">
+            Ladora is engineered to bring together intelligence, security, and ease-of-use in one powerful platform.
           </p>
         </motion.div>
 
-        {/* Cards */}
-
-        <div className="mt-20 grid gap-8 md:grid-cols-2">
-
-          {highlights.map((item, index) => {
+        {/* Highlights Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-16">
+          {highlights.map((item, i) => {
             const Icon = item.icon;
-
             return (
               <motion.div
                 key={item.title}
-                initial={{ opacity: 0, y: 35 }}
+                initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
-                transition={{
-                  delay: index * 0.08,
-                }}
-                whileHover={{
-                  y: -6,
-                }}
-                className="rounded-3xl border border-white/10 bg-white/[0.03] p-8 backdrop-blur-xl transition-all duration-300 hover:border-blue-500/30"
+                transition={{ delay: i * 0.1 }}
+                className="card"
               >
-                <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 to-violet-600">
-                  <Icon
-                    size={30}
-                    className="text-white"
-                  />
+                <div className="flex items-start gap-4">
+                  <div className="flex-shrink-0 mt-1">
+                    <div className="flex items-center justify-center h-12 w-12 rounded-lg bg-indigo-500/10 border border-indigo-500/20">
+                      <Icon className="text-indigo-400" size={24} />
+                    </div>
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-semibold text-white mb-2">{item.title}</h3>
+                    <p className="text-gray-400">{item.description}</p>
+                  </div>
                 </div>
-
-                <h3 className="text-2xl font-semibold text-white">
-                  {item.title}
-                </h3>
-
-                <p className="mt-5 leading-8 text-slate-400">
-                  {item.description}
-                </p>
               </motion.div>
             );
           })}
-
         </div>
 
-        {/* Bottom Banner */}
-
+        {/* CTA Section */}
         <motion.div
-          initial={{ opacity: 0, y: 35 }}
+          initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          className="mt-20 rounded-[32px] border border-white/10 bg-gradient-to-r from-blue-600/10 via-slate-900 to-violet-600/10 p-10 backdrop-blur-xl"
+          className="rounded-xl border border-gray-700/50 bg-gradient-to-r from-indigo-600/10 to-purple-600/10 p-8 md:p-12 text-center"
         >
-          <div className="flex flex-col items-center justify-between gap-8 lg:flex-row">
-
-            <div>
-              <h3 className="text-3xl font-bold text-white">
-                One Platform. Endless Possibilities.
-              </h3>
-
-              <p className="mt-4 max-w-2xl text-lg leading-8 text-slate-400">
-                Chat with AI, summarize PDFs, generate emails, translate
-                languages, create images, organize tasks, and boost your
-                productivity from one intelligent workspace.
-              </p>
-            </div>
-
-            <div className="text-center lg:text-right">
-              <h2 className="text-5xl font-bold text-white">
-                10+
-              </h2>
-
-              <p className="mt-2 text-slate-400">
-                Integrated AI Modules
-              </p>
-            </div>
-
-          </div>
+          <h3 className="text-2xl md:text-3xl font-bold text-white mb-4">
+            Ready to transform your workflow?
+          </h3>
+          <p className="text-gray-400 mb-8 max-w-xl mx-auto">
+            Join professionals who are already using Ladora to work smarter, faster, and more creatively.
+          </p>
+          <button className="btn btn-primary">Get Started Free</button>
         </motion.div>
-
       </div>
     </section>
   );

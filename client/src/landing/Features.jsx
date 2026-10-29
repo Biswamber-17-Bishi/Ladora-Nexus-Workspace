@@ -1,139 +1,64 @@
 import { motion } from "framer-motion";
-import {
-  Bot,
-  FileText,
-  Image,
-  Languages,
-  Mail,
-  Mic,
-  ArrowRight,
-} from "lucide-react";
+import { Bot, FileText, Image, Languages, Mail, Mic, ArrowRight } from "lucide-react";
 
 const features = [
-  {
-    icon: Bot,
-    title: "AI Chat Assistant",
-    description:
-      "Have intelligent conversations, generate ideas, solve problems, and boost productivity with Gemini AI.",
-    gradient: "from-blue-500 to-cyan-500",
-  },
-  {
-    icon: FileText,
-    title: "PDF Intelligence",
-    description:
-      "Upload documents, summarize reports, extract key insights, and ask questions about any PDF instantly.",
-    gradient: "from-violet-500 to-fuchsia-500",
-  },
-  {
-    icon: Languages,
-    title: "AI Translator",
-    description:
-      "Translate text into 50+ languages while preserving meaning, tone, and context.",
-    gradient: "from-cyan-500 to-sky-500",
-  },
-  {
-    icon: Mail,
-    title: "Email Generator",
-    description:
-      "Generate professional emails, replies, and business communication within seconds.",
-    gradient: "from-green-500 to-emerald-500",
-  },
-  {
-    icon: Mic,
-    title: "Voice Assistant",
-    description:
-      "Talk naturally with AI using voice input and receive instant intelligent responses.",
-    gradient: "from-orange-500 to-red-500",
-  },
-  {
-    icon: Image,
-    title: "AI Image Studio",
-    description:
-      "Generate creative images, artwork, concepts, and social media visuals using AI.",
-    gradient: "from-pink-500 to-violet-500",
-  },
+  { icon: Bot, title: "AI Chat", description: "Intelligent conversations powered by Gemini AI for brainstorming and problem-solving." },
+  { icon: FileText, title: "PDF Intelligence", description: "Upload documents and extract insights, summaries, and key information instantly." },
+  { icon: Languages, title: "AI Translator", description: "Translate content across 50+ languages while preserving meaning and context." },
+  { icon: Mail, title: "Email Generator", description: "Compose professional emails and replies in seconds with guided workflows." },
+  { icon: Mic, title: "Voice Assistant", description: "Speak naturally with AI and convert conversations into actionable outputs." },
+  { icon: Image, title: "Image AI", description: "Generate visual concepts, illustrations, and creative assets on demand." },
 ];
 
 export default function Features() {
   return (
-    <section
-      id="features"
-      className="relative py-32"
-    >
-      <div className="mx-auto max-w-7xl px-8 lg:px-20">
+    <section id="features" className="py-20 md:py-28 lg:py-32 relative overflow-hidden">
+      {/* Background */}
+      <div className="absolute inset-0 overflow-hidden">
+        <div className="absolute top-0 right-0 w-96 h-96 bg-purple-600/10 rounded-full blur-3xl"></div>
+      </div>
 
-        {/* Heading */}
-
+      <div className="relative container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        {/* Header */}
         <motion.div
-          initial={{ opacity: 0, y: 30 }}
+          initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          className="mx-auto mb-20 max-w-3xl text-center"
+          className="text-center mb-16 md:mb-20"
         >
-          <span className="rounded-full border border-cyan-500/20 bg-cyan-500/10 px-5 py-2 text-sm font-medium text-cyan-300">
-            AI Modules
-          </span>
-
-          <h2 className="mt-6 text-4xl font-bold text-white md:text-5xl">
-            Everything You Need
-            <br />
-            In One AI Workspace
+          <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold text-white mb-6">
+            Everything you need. <span className="grad-text">In one place.</span>
           </h2>
-
-          <p className="mt-6 text-lg leading-8 text-slate-400">
-            Ladora Nexus combines powerful AI tools into a single
-            intelligent workspace for students, developers,
-            professionals, and businesses.
+          <p className="text-lg text-gray-400 max-w-2xl mx-auto">
+            Eight powerful AI modules working together to transform how you work, create, and collaborate.
           </p>
         </motion.div>
 
-        {/* Cards */}
-
-        <div className="grid gap-8 md:grid-cols-2 xl:grid-cols-3">
-          {features.map((feature, index) => {
+        {/* Features Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {features.map((feature, i) => {
             const Icon = feature.icon;
-
             return (
               <motion.div
                 key={feature.title}
-                initial={{ opacity: 0, y: 35 }}
+                initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
-                transition={{
-                  delay: index * 0.08,
-                }}
-                whileHover={{
-                  y: -8,
-                }}
-                className="group rounded-3xl border border-white/10 bg-white/[0.03] p-8 backdrop-blur-xl transition-all duration-300 hover:border-blue-500/30"
+                transition={{ delay: i * 0.1 }}
+                className="card group"
               >
-                <div
-                  className={`mb-8 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br ${feature.gradient}`}
-                >
-                  <Icon
-                    size={30}
-                    className="text-white"
-                  />
+                <div className="mb-4 inline-flex items-center justify-center w-12 h-12 rounded-lg bg-indigo-500/10 border border-indigo-500/20 group-hover:bg-indigo-500/20 transition-all">
+                  <Icon className="text-indigo-400" size={24} />
                 </div>
-
-                <h3 className="text-2xl font-semibold text-white">
-                  {feature.title}
-                </h3>
-
-                <p className="mt-5 leading-8 text-slate-400">
-                  {feature.description}
-                </p>
-
-                <button className="mt-8 flex items-center gap-2 text-blue-400 transition group-hover:gap-3">
-                  Learn More
-
-                  <ArrowRight size={18} />
+                <h3 className="text-xl font-semibold text-white mb-3">{feature.title}</h3>
+                <p className="text-gray-400 mb-4">{feature.description}</p>
+                <button className="inline-flex items-center gap-2 text-indigo-400 hover:text-indigo-300 transition-colors text-sm font-medium group-hover:gap-3">
+                  Learn more <ArrowRight size={16} />
                 </button>
               </motion.div>
             );
           })}
         </div>
-
       </div>
     </section>
   );

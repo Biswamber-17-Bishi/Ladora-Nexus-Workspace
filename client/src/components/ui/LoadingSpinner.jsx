@@ -1,21 +1,25 @@
-import { LoaderCircle } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import clsx from "clsx";
+
+const sizes = {
+  sm: 16,
+  md: 20,
+  lg: 28,
+  xl: 36,
+};
 
 export default function LoadingSpinner({
-  size = 24,
-  text = "",
+  size = "md",
+  className = "",
 }) {
   return (
-    <div className="flex items-center justify-center gap-3">
-      <LoaderCircle
-        size={size}
-        className="animate-spin text-blue-500"
-      />
-
-      {text && (
-        <span className="text-slate-300 font-medium">
-          {text}
-        </span>
+    <Loader2
+      size={sizes[size] || sizes.md}
+      className={clsx(
+        "animate-spin text-cyan-400",
+        className
       )}
-    </div>
+      aria-hidden="true"
+    />
   );
 }

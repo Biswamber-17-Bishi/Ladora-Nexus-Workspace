@@ -1,23 +1,42 @@
 import HeroContent from "./hero/HeroContent";
 import HeroPreview from "./hero/HeroPreview";
+import Section from "../components/ui/Section";
 
 export default function Hero() {
   return (
-    <section
-      id="home"
-      className="relative flex min-h-screen items-center overflow-hidden pt-32"
+    <Section
+      className="relative overflow-hidden pt-28 lg:pt-36"
+      spacing="xl"
     >
       {/* Background */}
-      <div className="absolute inset-0 overflow-hidden">
-        <div className="absolute -left-20 top-10 h-96 w-96 rounded-full bg-blue-600/20 blur-[140px]" />
-        <div className="absolute -right-20 bottom-0 h-[30rem] w-[30rem] rounded-full bg-violet-600/20 blur-[160px]" />
+      <div className="absolute inset-0 -z-10 overflow-hidden">
+        {/* Primary glow */}
+        <div className="absolute left-1/2 top-0 h-[32rem] w-[32rem] -translate-x-1/2 rounded-full bg-cyan-500/10 blur-3xl" />
+
+        {/* Secondary glow */}
+        <div className="absolute -left-40 bottom-0 h-80 w-80 rounded-full bg-blue-600/10 blur-3xl" />
+
+        {/* Accent glow */}
+        <div className="absolute -right-40 top-20 h-80 w-80 rounded-full bg-violet-600/10 blur-3xl" />
+
+        {/* Grid pattern */}
+        <div
+          className="absolute inset-0 opacity-[0.03]"
+          style={{
+            backgroundImage: `
+              linear-gradient(to right, white 1px, transparent 1px),
+              linear-gradient(to bottom, white 1px, transparent 1px)
+            `,
+            backgroundSize: "48px 48px",
+          }}
+        />
       </div>
 
-      {/* Main Content */}
-      <div className="relative mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-16 px-6 lg:grid-cols-2 lg:px-16 xl:px-20">
+      {/* Hero Layout */}
+      <div className="grid items-center gap-16 lg:grid-cols-2">
         <HeroContent />
         <HeroPreview />
       </div>
-    </section>
+    </Section>
   );
 }

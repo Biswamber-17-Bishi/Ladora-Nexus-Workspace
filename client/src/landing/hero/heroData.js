@@ -58,17 +58,4 @@ export const heroTools = [
   },
 ];
 
-export const heroStats = [
-  {
-    value: "10+",
-    label: "AI Tools",
-  },
-  {
-    value: "50+",
-    label: "Languages",
-  },
-  {
-    value: "24/7",
-    label: "AI Assistance",
-  },
-];
+export const heroStats = [];

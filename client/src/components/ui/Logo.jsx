@@ -1,38 +1,110 @@
-import { Sparkles } from "lucide-react";
+import { motion } from "framer-motion";
+import ladoraLogo from "../../assets/branding/ladora-nexus-logo.png";
+
+const sizeMap = {
+  xs: {
+    logo: "h-8 w-8",
+    title: "text-lg",
+    tagline: "text-[11px]",
+  },
+  sm: {
+    logo: "h-10 w-10",
+    title: "text-xl",
+    tagline: "text-xs",
+  },
+  md: {
+    logo: "h-12 w-12",
+    title: "text-2xl",
+    tagline: "text-sm",
+  },
+  lg: {
+    logo: "h-14 w-14",
+    title: "text-3xl",
+    tagline: "text-sm",
+  },
+  xl: {
+    logo: "h-16 w-16",
+    title: "text-4xl",
+    tagline: "text-base",
+  },
+};
 
 export default function Logo({
-  size = "large",
-  center = true,
+  size = "md",
+  center = false,
+  compact = false,
+  clickable = false,
+  showTagline = true,
+  tagline = "A Gateway to Innovation",
+  className = "",
 }) {
-  const titleSize =
-    size === "small"
-      ? "text-2xl"
-      : "text-5xl";
+  const current = sizeMap[size] || sizeMap.md;
 
-  const subtitleSize =
-    size === "small"
-      ? "text-sm"
-      : "text-base";
+  const Wrapper = clickable ? motion.button : motion.div;
 
   return (
-    <div className={center ? "text-center" : ""}>
-      <div className="flex items-center justify-center gap-3">
-        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-r from-blue-600 to-violet-600 shadow-lg shadow-blue-500/30">
-          <Sparkles size={24} className="text-white" />
-        </div>
-
-        <h1
-          className={`${titleSize} font-extrabold tracking-tight bg-gradient-to-r from-blue-400 via-cyan-300 to-violet-400 bg-clip-text text-transparent`}
-        >
-          Ladora Nexus
-        </h1>
+    <Wrapper
+      whileHover={{
+        scale: 1.02,
+      }}
+      whileTap={{
+        scale: 0.98,
+      }}
+      className={`
+        flex items-center gap-4
+        ${center ? "justify-center" : "justify-start"}
+        ${className}
+      `}
+    >
+      <div
+        className={`
+          ${current.logo}
+          flex items-center justify-center
+          rounded-2xl
+          overflow-hidden
+          border border-white/10
+          bg-white/5
+          backdrop-blur-xl
+          shadow-lg
+          shadow-cyan-500/10
+          transition-all
+          duration-300
+        `}
+      >
+        <img
+          src={ladoraLogo}
+          alt="Ladora Nexus"
+          className="h-full w-full object-contain"
+        />
       </div>
 
-      <p
-        className={`mt-3 ${subtitleSize} text-slate-400`}
-      >
-        A Gateway to Innovation
-      </p>
-    </div>
+      {!compact && (
+        <div className="min-w-0">
+          <h1
+            className={`
+              ${current.title}
+              font-bold
+              tracking-tight
+              text-white
+              leading-none
+            `}
+          >
+            Ladora Nexus
+          </h1>
+
+          {showTagline && (
+            <p
+              className={`
+                ${current.tagline}
+                mt-1
+                text-slate-400
+              `}
+            >
+              {tagline}
+            </p>
+          )}
+        </div>
+      )}
+    </Wrapper>
   );
 }

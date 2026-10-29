@@ -1,4 +1,4 @@
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard,
   Bot,
@@ -9,11 +9,13 @@ import {
   Mic,
   Settings,
   LogOut,
-  Brain,
   Sparkles,
   FileBadge2,
   ChartNoAxesCombined,
+  ChevronRight,
 } from "lucide-react";
+
+import ladoraLogo from "../../assets/branding/ladora-nexus-logo.png";
 
 const menuItems = [
   {
@@ -56,8 +58,6 @@ const menuItems = [
     icon: Mic,
     path: "/dashboard/voice",
   },
-
-  // Data Analyzer
   {
     name: "AI Data Analyzer",
     icon: ChartNoAxesCombined,
@@ -66,39 +66,78 @@ const menuItems = [
 ];
 
 export default function Sidebar() {
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+
+    navigate("/login");
+  };
+
   return (
-    <aside className="flex h-screen w-72 flex-col border-r border-white/10 bg-slate-950/95 backdrop-blur-xl">
-      {/* Logo */}
-      <div className="border-b border-white/10 p-6">
-        <div className="flex items-center gap-4">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 via-cyan-500 to-violet-600 shadow-lg shadow-blue-500/30">
-            <Brain size={28} className="text-white" />
+    <aside
+      className="
+        sticky top-0 hidden h-screen w-[285px] shrink-0
+        flex-col border-r border-white/[0.07]
+        bg-[#070b17]/90 backdrop-blur-2xl
+        lg:flex
+      "
+    >
+      {/* ============================= */}
+      {/* Brand */}
+      {/* ============================= */}
+
+      <div className="border-b border-white/[0.07] px-5 py-5">
+        <NavLink
+          to="/dashboard"
+          className="group flex items-center gap-3"
+        >
+          <div
+            className="
+              relative flex h-[58px] w-[58px] shrink-0
+              items-center justify-center overflow-hidden
+              rounded-2xl border border-white/10
+              bg-white shadow-[0_0_35px_rgba(59,130,246,0.12)]
+              transition duration-300
+              group-hover:scale-[1.03]
+            "
+          >
+            <img
+              src={ladoraLogo}
+              alt="Ladora Nexus"
+              className="h-full w-full object-contain p-1"
+            />
           </div>
 
-          <div>
-            <h1 className="text-xl font-bold text-white">
+          <div className="min-w-0">
+            <h1 className="truncate text-[19px] font-bold tracking-tight text-white">
               Ladora Nexus
             </h1>
 
-            <p className="text-xs text-slate-400">
+            <p className="mt-0.5 text-[11px] tracking-wide text-slate-500">
               Gateway to Innovation
             </p>
 
-            <div className="mt-2 inline-flex items-center gap-1 rounded-full bg-blue-500/10 px-2 py-1 text-[11px] text-cyan-300">
-              <Sparkles size={10} />
-              Pro AI Workspace
+            <div className="mt-2 flex items-center gap-1.5 text-[10px] font-medium text-cyan-300">
+              <Sparkles size={11} />
+
+              <span>AI Intelligence Workspace</span>
             </div>
           </div>
-        </div>
+        </NavLink>
       </div>
 
-      {/* Menu */}
-      <nav className="flex-1 overflow-y-auto px-5 py-6">
-        <p className="mb-4 px-3 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
-          Main Menu
+      {/* ============================= */}
+      {/* Navigation */}
+      {/* ============================= */}
+
+      <nav className="flex-1 overflow-y-auto px-3 py-5">
+        <p className="mb-3 px-3 text-[10px] font-semibold uppercase tracking-[0.24em] text-slate-600">
+          Workspace
         </p>
 
-        <div className="space-y-2">
+        <div className="space-y-1">
           {menuItems.map((item) => {
             const Icon = item.icon;
 
@@ -106,55 +145,167 @@ export default function Sidebar() {
               <NavLink
                 key={item.name}
                 to={item.path}
+                end={item.path === "/dashboard"}
                 className={({ isActive }) =>
-                  `group flex items-center gap-4 rounded-2xl px-4 py-3 transition-all duration-300 ${
+                  `
+                  group relative flex items-center gap-3
+                  rounded-xl px-3 py-[10px]
+                  text-[13px] font-medium
+                  transition-all duration-200
+
+                  ${
                     isActive
-                      ? "border border-blue-500/30 bg-gradient-to-r from-blue-600 to-violet-600 text-white shadow-lg shadow-blue-500/20"
-                      : "text-slate-400 hover:translate-x-1 hover:bg-slate-900 hover:text-white"
-                  }`
+                      ? `
+                        border border-blue-400/20
+                        bg-gradient-to-r
+                        from-blue-500/15
+                        via-indigo-500/10
+                        to-violet-500/10
+                        text-white
+                        shadow-[inset_0_1px_0_rgba(255,255,255,0.04),0_8px_30px_rgba(37,99,235,0.08)]
+                      `
+                      : `
+                        border border-transparent
+                        text-slate-400
+                        hover:border-white/[0.06]
+                        hover:bg-white/[0.035]
+                        hover:text-slate-100
+                      `
+                  }
+                  `
                 }
               >
-                <Icon
-                  size={20}
-                  className="transition-transform duration-300 group-hover:scale-110"
-                />
+                {({ isActive }) => (
+                  <>
+                    {/* Active line */}
 
-                <span className="font-medium">
-                  {item.name}
-                </span>
+                    {isActive && (
+                      <span className="absolute -left-3 h-6 w-[3px] rounded-r-full bg-gradient-to-b from-cyan-400 via-blue-500 to-violet-500 shadow-[0_0_12px_rgba(59,130,246,0.8)]" />
+                    )}
+
+                    {/* Icon */}
+
+                    <div
+                      className={`
+                        flex h-8 w-8 shrink-0 items-center
+                        justify-center rounded-lg
+                        transition-all duration-200
+
+                        ${
+                          isActive
+                            ? "bg-blue-500/10 text-cyan-300"
+                            : "bg-white/[0.025] text-slate-500 group-hover:text-slate-200"
+                        }
+                      `}
+                    >
+                      <Icon size={17} strokeWidth={1.8} />
+                    </div>
+
+                    <span className="flex-1 truncate">
+                      {item.name}
+                    </span>
+
+                    <ChevronRight
+                      size={14}
+                      className={`
+                        transition-all duration-200
+
+                        ${
+                          isActive
+                            ? "translate-x-0 text-slate-500 opacity-100"
+                            : "-translate-x-1 text-slate-600 opacity-0 group-hover:translate-x-0 group-hover:opacity-100"
+                        }
+                      `}
+                    />
+                  </>
+                )}
               </NavLink>
             );
           })}
         </div>
       </nav>
 
-      {/* Bottom */}
-      <div className="border-t border-white/10 p-5">
-        <div className="space-y-2">
-          <button className="flex w-full items-center gap-4 rounded-2xl px-4 py-3 text-slate-400 transition-all duration-300 hover:bg-slate-900 hover:text-white">
-            <Settings size={20} />
-            Settings
-          </button>
+      {/* ============================= */}
+      {/* Bottom Area */}
+      {/* ============================= */}
 
-          <button className="flex w-full items-center gap-4 rounded-2xl px-4 py-3 text-red-400 transition-all duration-300 hover:bg-red-500/10">
-            <LogOut size={20} />
-            Logout
-          </button>
-        </div>
+      <div className="border-t border-white/[0.07] p-3">
+        {/* AI Status */}
 
-        <div className="mt-6 rounded-2xl border border-blue-500/20 bg-gradient-to-r from-blue-500/10 to-violet-500/10 p-4">
-          <p className="text-sm font-semibold text-white">
-            AI Usage
-          </p>
+        <div
+          className="
+            mb-3 rounded-2xl border border-cyan-400/10
+            bg-gradient-to-br
+            from-blue-500/[0.07]
+            via-transparent
+            to-violet-500/[0.07]
+            p-3
+          "
+        >
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-[11px] font-semibold text-slate-200">
+                Ladora AI
+              </p>
 
-          <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-800">
-            <div className="h-full w-3/4 rounded-full bg-gradient-to-r from-blue-500 to-violet-500" />
+              <p className="mt-0.5 text-[10px] text-slate-500">
+                Systems operational
+              </p>
+            </div>
+
+            <div className="relative flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-400/10 bg-emerald-400/[0.06]">
+              <Sparkles
+                size={15}
+                className="text-emerald-400"
+              />
+
+              <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
+            </div>
           </div>
-
-          <p className="mt-2 text-xs text-slate-400">
-            75% of your monthly AI quota used
-          </p>
         </div>
+
+        {/* Settings */}
+
+        <button
+          type="button"
+          className="
+            group flex w-full items-center gap-3
+            rounded-xl px-3 py-2.5
+            text-[13px] font-medium text-slate-500
+            transition
+            hover:bg-white/[0.035]
+            hover:text-white
+          "
+        >
+          <Settings
+            size={17}
+            className="transition group-hover:rotate-45"
+          />
+
+          <span>Settings</span>
+        </button>
+
+        {/* Logout */}
+
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="
+            group mt-1 flex w-full items-center gap-3
+            rounded-xl px-3 py-2.5
+            text-[13px] font-medium text-slate-500
+            transition
+            hover:bg-red-500/[0.06]
+            hover:text-red-300
+          "
+        >
+          <LogOut
+            size={17}
+            className="transition group-hover:translate-x-0.5"
+          />
+
+          <span>Logout</span>
+        </button>
       </div>
     </aside>
   );
