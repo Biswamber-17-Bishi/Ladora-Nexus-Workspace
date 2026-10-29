@@ -49,7 +49,7 @@ export default function CoverLetterSection({ resumeData }) {
     try {
       await navigator.clipboard.writeText(coverLetter);
       toast.success("Copied to clipboard!");
-    } catch (error) {
+    } catch {
       toast.error("Failed to copy.");
     }
   };

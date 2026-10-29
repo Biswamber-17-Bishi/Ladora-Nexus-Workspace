@@ -30,15 +30,11 @@ export default function ImageAIPage() {
   const [generatedImage, setGeneratedImage] = useState(null);
 
   // ADD THESE TWO
-  const [selectedImage, setSelectedImage] = useState(null);
   const [previewImage, setPreviewImage] = useState("");
 
   const [history, setHistory] = useState([]);
 
   const [error, setError] = useState("");
-  useEffect(() => {
-    loadHistory();
-  }, []);
 
   const loadHistory = async () => {
     try {
@@ -48,6 +44,10 @@ export default function ImageAIPage() {
       console.error(err);
     }
   };
+
+  useEffect(() => {
+    loadHistory();
+  }, []);
 
   const handleGenerate = async () => {
     if (!prompt.trim()) {
@@ -126,8 +126,6 @@ export default function ImageAIPage() {
 
     if (!file) return;
 
-    setSelectedImage(file);
-
     setPreviewImage(URL.createObjectURL(file));
   };
   return (
@@ -192,7 +190,6 @@ export default function ImageAIPage() {
 
                     <button
                       onClick={() => {
-                        setSelectedImage(null);
                         setPreviewImage("");
                       }}
                       className="mt-3 w-full bg-red-600 hover:bg-red-700 rounded-lg py-2"

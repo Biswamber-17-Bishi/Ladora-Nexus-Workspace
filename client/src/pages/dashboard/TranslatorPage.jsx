@@ -39,10 +39,6 @@ export default function TranslatorPage() {
     "Arabic",
   ];
 
-  useEffect(() => {
-  fetchHistory();
-}, []);
-
   const fetchHistory = async () => {
     try {
       const res = await translatorService.getHistory();
@@ -52,6 +48,10 @@ export default function TranslatorPage() {
       console.error(error);
     }
   };
+
+  useEffect(() => {
+  fetchHistory();
+}, []);
 
   const handleTranslate = async () => {
     if (!text.trim()) {
@@ -118,7 +118,7 @@ export default function TranslatorPage() {
       toast.success("Deleted successfully.");
 
       await fetchHistory();
-    } catch (error) {
+    } catch {
       toast.error("Failed to delete.");
     }
   };
