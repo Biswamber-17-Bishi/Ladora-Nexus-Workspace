@@ -1,16 +1,39 @@
-# React + Vite
+# Ladora Nexus — Client
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React frontend for Ladora Nexus, a connected AI workspace: chat, document
+intelligence (PDF), translation, resume building, image generation, email
+drafting, voice assistance, and data analysis.
 
-Currently, two official plugins are available:
+## Stack
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- React 19 + Vite 8
+- React Router (protected dashboard routes)
+- Tailwind CSS v4 (`src/styles/global.css` — single design-token system)
+- Framer Motion, Lucide icons, Recharts, react-hot-toast
+- Inter (self-hosted via `@fontsource/inter`)
 
-## React Compiler
+## Scripts
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+```bash
+npm install   # install dependencies
+npm run dev   # start dev server
+npm run build # production build (outputs to dist/
+npm run lint  # eslint
+npm run preview # preview the production build
+```
 
-## Expanding the ESLint configuration
+## Structure
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+- `src/landing/` — public landing page sections
+- `src/pages/auth/` — login / registration
+- `src/layouts/MainLayout.jsx` — dashboard shell (sidebar + topbar)
+- `src/pages/dashboard/` — AI feature modules
+- `src/components/ui/` — shared design-system components (Button, Card, Input, states)
+- `src/components/brand/LogoMark.jsx` — L+N brand monogram (also the favicon source)
+- `src/data/modules.js` — canonical module catalog shared by landing + auth
+
+## Branding
+
+- Favicon: `public/favicon.svg` — flat geometric L + N monogram on the dark
+  app tile. The original logo PNG is preserved in
+  `src/assets/branding/ladora-nexus-logo.png`.
