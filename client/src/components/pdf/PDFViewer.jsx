@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Document, Page, pdfjs } from "react-pdf";
 
+import Button from "../ui/Button";
+
 import "react-pdf/dist/Page/AnnotationLayer.css";
 import "react-pdf/dist/Page/TextLayer.css";
 
@@ -19,7 +21,7 @@ export default function PDFViewer({ pdf }) {
 
   if (!pdf) {
     return (
-      <div className="bg-slate-900 border border-slate-700 rounded-xl h-[700px] flex items-center justify-center text-gray-400">
+      <div className="rounded-card border border-line bg-surface-1 h-[700px] flex items-center justify-center text-muted">
         Select a PDF to preview.
       </div>
     );
@@ -28,30 +30,36 @@ export default function PDFViewer({ pdf }) {
   const pdfUrl = `http://localhost:5000/uploads/pdfs/${pdf.fileName}`;
 
   return (
-    <div className="bg-slate-900 border border-slate-700 rounded-xl h-[700px] flex flex-col">
+    <div className="rounded-card border border-line bg-surface-1 h-[700px] flex flex-col">
 
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-slate-700 p-4">
+      <div className="flex items-center justify-between border-b border-line p-4">
         <h2 className="font-semibold truncate">
           {pdf.originalName}
         </h2>
 
         <div className="flex items-center gap-2">
-          <button
+          <Button
+            plain
+            size="sm"
+            variant="secondary"
             onClick={() => setScale((s) => Math.max(0.6, s - 0.2))}
-            className="px-3 py-1 rounded bg-slate-700 hover:bg-slate-600"
+            aria-label="Zoom out"
           >
             −
-          </button>
+          </Button>
 
           <span>{Math.round(scale * 100)}%</span>
 
-          <button
+          <Button
+            plain
+            size="sm"
+            variant="secondary"
             onClick={() => setScale((s) => Math.min(3, s + 0.2))}
-            className="px-3 py-1 rounded bg-slate-700 hover:bg-slate-600"
+            aria-label="Zoom in"
           >
             +
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -59,8 +67,8 @@ export default function PDFViewer({ pdf }) {
       <div className="flex-1 overflow-auto flex justify-center p-4">
         <Document
           file={pdfUrl}
-          loading={<p className="text-gray-400">Loading PDF...</p>}
-          error={<p className="text-red-500">Failed to load PDF.</p>}
+          loading={<p className="text-muted">Loading PDF...</p>}
+          error={<p className="text-red-400">Failed to load PDF.</p>}
           onLoadSuccess={({ numPages }) => {
             setNumPages(numPages);
             setPageNumber(1);
@@ -79,26 +87,30 @@ export default function PDFViewer({ pdf }) {
       </div>
 
       {/* Footer */}
-      <div className="border-t border-slate-700 p-4 flex justify-center items-center gap-4">
-        <button
+      <div className="border-t border-line p-4 flex justify-center items-center gap-4">
+        <Button
+          plain
+          size="sm"
+          variant="secondary"
           disabled={pageNumber <= 1}
           onClick={() => setPageNumber((p) => p - 1)}
-          className="px-4 py-2 rounded bg-slate-700 hover:bg-slate-600 disabled:opacity-40"
         >
           ◀ Previous
-        </button>
+        </Button>
 
         <span>
           Page {pageNumber} / {numPages || 0}
         </span>
 
-        <button
+        <Button
+          plain
+          size="sm"
+          variant="secondary"
           disabled={pageNumber >= numPages}
           onClick={() => setPageNumber((p) => p + 1)}
-          className="px-4 py-2 rounded bg-slate-700 hover:bg-slate-600 disabled:opacity-40"
         >
           Next ▶
-        </button>
+        </Button>
       </div>
 
     </div>

@@ -1,4 +1,4 @@
-import { fieldClass } from "../../styles/fieldClasses";
+import { fieldClass, fieldAreaClass } from "../../styles/fieldClasses";
 import { useState } from "react";
 import toast from "react-hot-toast";
 import { generateAISummary } from "../../services/resumeService";
@@ -178,7 +178,7 @@ export default function SummarySection({
 
         <textarea
           rows={8}
-          className={fieldClass}
+          className={fieldAreaClass}
           placeholder="Your professional summary..."
           value={resumeData.summary || ""}
           onChange={handleSummaryChange}

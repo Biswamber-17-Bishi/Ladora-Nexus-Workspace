@@ -13,6 +13,7 @@ import {
 
 import toast from "react-hot-toast";
 import { exportStudyKit } from "../../utils/exportStudyKit";
+import Button from "../ui/Button";
 
 export default function StudyToolkit({
     summary,
@@ -84,7 +85,7 @@ export default function StudyToolkit({
             return (
                 <div className="flex justify-center py-10">
                     <Loader2
-                        className="animate-spin text-cyan-400"
+                        className="animate-spin text-cyan"
                         size={35}
                     />
                 </div>
@@ -98,16 +99,17 @@ export default function StudyToolkit({
                         {title}
                     </h3>
 
-                    <p className="text-gray-400 mb-6">
+                    <p className="text-muted mb-6">
                         Click below to generate AI content.
                     </p>
 
-                    <button
+                    <Button
+                        plain
+                        size="sm"
                         onClick={onGenerate}
-                        className="bg-cyan-600 hover:bg-cyan-700 px-5 py-2 rounded-lg"
                     >
                         Generate
-                    </button>
+                    </Button>
                 </div>
             );
         }
@@ -116,15 +118,19 @@ export default function StudyToolkit({
             <>
                 <div className="flex flex-wrap justify-end gap-2 mb-4">
 
-                    <button
+                    <Button
+                        plain
+                        size="sm"
                         onClick={onGenerate}
-                        className="flex items-center gap-2 bg-cyan-600 hover:bg-cyan-700 px-3 py-2 rounded-lg"
+                        leftIcon={<RotateCw size={16} />}
                     >
-                        <RotateCw size={16} />
                         Regenerate
-                    </button>
+                    </Button>
 
-                    <button
+                    <Button
+                        plain
+                        size="sm"
+                        variant="secondary"
                         onClick={() =>
                             exportStudyKit({
                                 fileName: "Ladora Nexus Study Kit",
@@ -134,23 +140,24 @@ export default function StudyToolkit({
                                 interview,
                             })
                         }
-                        className="flex items-center gap-2 bg-green-600 hover:bg-green-700 px-3 py-2 rounded-lg"
+                        leftIcon={<Download size={16} />}
                     >
-                        <Download size={16} />
                         Export
-                    </button>
+                    </Button>
 
-                    <button
+                    <Button
+                        plain
+                        size="sm"
+                        variant="secondary"
                         onClick={() => copyText(data)}
-                        className="flex items-center gap-2 bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-lg"
+                        leftIcon={<Copy size={16} />}
                     >
-                        <Copy size={16} />
                         Copy
-                    </button>
+                    </Button>
 
                 </div>
 
-                <div className="whitespace-pre-wrap leading-7 text-gray-200">
+                <div className="whitespace-pre-wrap leading-7 text-ink">
                     {data}
                 </div>
             </>
@@ -160,7 +167,7 @@ export default function StudyToolkit({
         if (flashcardsLoading) {
             return (
                 <div className="flex justify-center py-10">
-                    <Loader2 className="animate-spin text-cyan-400" size={35} />
+                    <Loader2 className="animate-spin text-cyan" size={35} />
                 </div>
             );
         }
@@ -172,16 +179,17 @@ export default function StudyToolkit({
                         AI Flashcards
                     </h3>
 
-                    <p className="text-gray-400 mb-6">
+                    <p className="text-muted mb-6">
                         Generate interactive flashcards from this PDF.
                     </p>
 
-                    <button
+                    <Button
+                        plain
+                        size="sm"
                         onClick={onGenerateFlashcards}
-                        className="bg-cyan-600 hover:bg-cyan-700 px-5 py-2 rounded-lg"
                     >
                         Generate
-                    </button>
+                    </Button>
                 </div>
             );
         }
@@ -207,66 +215,72 @@ export default function StudyToolkit({
 
         return (
             <div>
-                <div className="flex justify-between mb-4 text-sm text-gray-400">
+                <div className="flex justify-between mb-4 text-sm text-muted">
                     <span>
                         Card {currentCard + 1} / {cards.length}
                     </span>
 
-                    <button
+                    <Button
+                        plain
+                        size="sm"
+                        variant="ghost"
                         onClick={() => copyText(flashcards)}
-                        className="flex items-center gap-2"
+                        leftIcon={<Copy size={16} />}
                     >
-                        <Copy size={16} />
                         Copy
-                    </button>
+                    </Button>
                 </div>
 
-                <div className="bg-slate-800 rounded-xl p-6 min-h-[220px] flex flex-col justify-center">
-                    <h3 className="text-lg font-semibold text-cyan-400 mb-4">
+                <div className="bg-surface-2 rounded-xl p-6 min-h-[220px] flex flex-col justify-center">
+                    <h3 className="text-lg font-semibold text-cyan mb-4">
                         {card.question}
                     </h3>
 
                     {showAnswer ? (
-                        <p className="leading-7 text-gray-200">
+                        <p className="leading-7 text-ink">
                             {card.answer}
                         </p>
                     ) : (
-                        <button
+                        <Button
+                            plain
+                            size="sm"
                             onClick={() => setShowAnswer(true)}
-                            className="bg-cyan-600 hover:bg-cyan-700 px-5 py-2 rounded-lg w-fit"
                         >
                             Show Answer
-                        </button>
+                        </Button>
                     )}
                 </div>
 
                 <div className="flex items-center justify-between mt-6">
 
-                    <button
+                    <Button
+                        plain
+                        size="sm"
+                        variant="secondary"
                         disabled={currentCard === 0}
                         onClick={() => {
                             setCurrentCard((c) => c - 1);
                             setShowAnswer(false);
                         }}
-                        className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40"
                     >
                         ← Previous
-                    </button>
+                    </Button>
 
-                    <span className="text-gray-400 text-sm">
+                    <span className="text-muted text-sm">
                         {currentCard + 1} / {cards.length}
                     </span>
 
-                    <button
+                    <Button
+                        plain
+                        size="sm"
                         disabled={currentCard === cards.length - 1}
                         onClick={() => {
                             setCurrentCard((c) => c + 1);
                             setShowAnswer(false);
                         }}
-                        className="px-4 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-700 disabled:opacity-40"
                     >
                         Next →
-                    </button>
+                    </Button>
 
                 </div>
             </div>
@@ -274,8 +288,8 @@ export default function StudyToolkit({
     };
 
     return (
-        <div className="bg-slate-900 border border-slate-700 rounded-xl overflow-hidden">
-            <div className="grid grid-cols-5 border-b border-slate-700">
+        <div className="rounded-card border border-line bg-surface-1 overflow-hidden">
+            <div className="grid grid-cols-5 border-b border-line">
                 {tabs.map((tab) => {
                     const Icon = tab.icon;
 
@@ -283,9 +297,10 @@ export default function StudyToolkit({
                         <button
                             key={tab.id}
                             onClick={() => setActiveTab(tab.id)}
+                            aria-pressed={activeTab === tab.id}
                             className={`flex flex-col items-center justify-center py-3 transition ${activeTab === tab.id
-                                ? "bg-cyan-600 text-white"
-                                : "hover:bg-slate-800 text-gray-300"
+                                ? "bg-accent text-white"
+                                : "hover:bg-surface-2 text-muted"
                                 }`}
                         >
                             <Icon size={18} />

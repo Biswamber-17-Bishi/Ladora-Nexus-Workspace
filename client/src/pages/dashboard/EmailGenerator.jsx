@@ -1,4 +1,4 @@
-import { fieldClass } from "../../styles/fieldClasses";
+import { fieldClass, fieldAreaClass } from "../../styles/fieldClasses";
 import { useState } from "react";
 import toast from "react-hot-toast";
 import {
@@ -256,7 +256,7 @@ export default function EmailGenerator() {
                   name="context"
                   value={formData.context}
                   onChange={handleChange}
-                  className={fieldClass}
+                  className={fieldAreaClass}
                   placeholder="Provide important information that should be included in the email..."
                 />
               </div>

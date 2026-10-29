@@ -1,3 +1,5 @@
+import Button from "../ui/Button";
+
 export default function PDFCard({ pdf, onDelete }) {
   const formatFileSize = (size) => {
     if (!size) return "0 KB";
@@ -10,7 +12,7 @@ export default function PDFCard({ pdf, onDelete }) {
   };
 
   return (
-    <div className="bg-slate-800 border border-slate-700 rounded-xl p-5 hover:border-cyan-500 transition-all">
+    <div className="rounded-card border border-line bg-surface-1 p-5 transition-all hover:border-accent/40">
       <div className="flex items-start justify-between">
         {/* Left */}
         <div className="flex gap-4">
@@ -23,7 +25,7 @@ export default function PDFCard({ pdf, onDelete }) {
               {pdf.originalName}
             </h3>
 
-            <div className="text-sm text-gray-400 mt-2 space-y-1">
+            <div className="text-sm text-muted mt-2 space-y-1">
               <p>Pages: {pdf.pages}</p>
               <p>Size: {formatFileSize(pdf.fileSize)}</p>
 
@@ -36,53 +38,65 @@ export default function PDFCard({ pdf, onDelete }) {
         </div>
 
         {/* Delete */}
-        <button
+        <Button
+          plain
+          size="sm"
+          variant="danger"
           onClick={(e) => {
             e.stopPropagation(); // Prevent selecting the PDF when deleting
             onDelete(pdf._id);
           }}
-          className="bg-red-600 hover:bg-red-700 px-4 py-2 rounded-lg transition"
         >
           Delete
-        </button>
+        </Button>
       </div>
 
       {/* Future Actions */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mt-6">
-        <button
+        <Button
+          plain
+          size="sm"
+          variant="secondary"
           disabled
-          className="bg-slate-700 py-2 rounded-lg opacity-50 cursor-not-allowed"
         >
           👁 View
-        </button>
+        </Button>
 
-        <button
+        <Button
+          plain
+          size="sm"
+          variant="secondary"
           disabled
-          className="bg-slate-700 py-2 rounded-lg opacity-50 cursor-not-allowed"
         >
           🤖 AI Chat
-        </button>
+        </Button>
 
-        <button
+        <Button
+          plain
+          size="sm"
+          variant="secondary"
           disabled
-          className="bg-slate-700 py-2 rounded-lg opacity-50 cursor-not-allowed"
         >
           📝 Summary
-        </button>
+        </Button>
 
-        <button
+        <Button
+          plain
+          size="sm"
+          variant="secondary"
           disabled
-          className="bg-slate-700 py-2 rounded-lg opacity-50 cursor-not-allowed"
         >
           ❓ MCQs
-        </button>
+        </Button>
 
-        <button
+        <Button
+          plain
+          size="sm"
+          variant="secondary"
           disabled
-          className="bg-slate-700 py-2 rounded-lg opacity-50 cursor-not-allowed"
         >
           🎤 Interview
-        </button>
+        </Button>
       </div>
     </div>
   );

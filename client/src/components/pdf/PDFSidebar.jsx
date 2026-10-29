@@ -8,17 +8,17 @@ export default function PDFSidebar({
   onDelete,
 }) {
   return (
-    <div className="bg-slate-900 border border-slate-700 rounded-xl p-5 h-full">
+    <div className="rounded-card border border-line bg-surface-1 p-5 h-full">
       <h2 className="text-xl font-semibold mb-5">
         Uploaded PDFs
       </h2>
 
       {loading ? (
-        <p className="text-gray-400">
+        <p className="text-muted">
           Loading PDFs...
         </p>
       ) : pdfs.length === 0 ? (
-        <div className="text-center text-gray-400 py-12">
+        <div className="text-center text-muted py-12">
           <div className="text-5xl mb-3">📄</div>
 
           <p>No PDFs uploaded yet.</p>

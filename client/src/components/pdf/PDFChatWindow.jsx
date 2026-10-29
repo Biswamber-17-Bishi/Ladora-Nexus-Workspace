@@ -13,9 +13,9 @@ export default function PDFChatWindow({
   }, [messages, loading]);
 
   return (
-    <div className="bg-slate-900 border border-slate-700 rounded-xl h-[500px] overflow-y-auto p-5">
+    <div className="rounded-card border border-line bg-surface-1 h-[500px] overflow-y-auto p-5">
       {messages.length === 0 ? (
-        <div className="h-full flex items-center justify-center text-center text-gray-400">
+        <div className="h-full flex items-center justify-center text-center text-muted">
           <div>
             <div className="text-5xl mb-3">🤖</div>
 
@@ -32,15 +32,15 @@ export default function PDFChatWindow({
             </p>
 
             <div className="mt-3 space-y-2 text-sm">
-              <div className="bg-slate-800 rounded-lg px-3 py-2">
+              <div className="bg-surface-2 rounded-lg px-3 py-2">
                 What is React?
               </div>
 
-              <div className="bg-slate-800 rounded-lg px-3 py-2">
+              <div className="bg-surface-2 rounded-lg px-3 py-2">
                 Summarize chapter 2.
               </div>
 
-              <div className="bg-slate-800 rounded-lg px-3 py-2">
+              <div className="bg-surface-2 rounded-lg px-3 py-2">
                 Explain the conclusion.
               </div>
             </div>
@@ -60,8 +60,8 @@ export default function PDFChatWindow({
               <div
                 className={`max-w-[80%] rounded-2xl px-4 py-3 whitespace-pre-wrap ${
                   msg.role === "user"
-                    ? "bg-blue-600 text-white"
-                    : "bg-slate-800 text-gray-100 border border-slate-700"
+                    ? "bg-accent text-white"
+                    : "bg-surface-2 text-ink border border-line"
                 }`}
               >
                 <div className="text-xs opacity-70 mb-2 font-semibold">
@@ -77,19 +77,19 @@ export default function PDFChatWindow({
 
           {loading && (
             <div className="flex justify-start">
-              <div className="bg-slate-800 border border-slate-700 rounded-2xl px-4 py-3">
-                <div className="text-xs text-gray-400 mb-2">
+              <div className="bg-surface-2 border border-line rounded-2xl px-4 py-3">
+                <div className="text-xs text-muted mb-2">
                   Ladora Nexus AI
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-blue-400 animate-bounce"></span>
+                  <span className="w-2 h-2 rounded-full bg-accent animate-bounce"></span>
                   <span
-                    className="w-2 h-2 rounded-full bg-blue-400 animate-bounce"
+                    className="w-2 h-2 rounded-full bg-accent animate-bounce"
                     style={{ animationDelay: "0.2s" }}
                   ></span>
                   <span
-                    className="w-2 h-2 rounded-full bg-blue-400 animate-bounce"
+                    className="w-2 h-2 rounded-full bg-accent animate-bounce"
                     style={{ animationDelay: "0.4s" }}
                   ></span>
                 </div>

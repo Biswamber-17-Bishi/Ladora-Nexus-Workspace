@@ -3,7 +3,7 @@ import toast from "react-hot-toast";
 import { generateCoverLetter } from "../../services/resumeService";
 
 import Button from "../ui/Button";
-import { fieldClass } from "../../styles/fieldClasses";
+import { fieldClass, fieldAreaClass } from "../../styles/fieldClasses";
 
 export default function CoverLetterSection({ resumeData }) {
   const [company, setCompany] = useState("");
@@ -87,7 +87,7 @@ export default function CoverLetterSection({ resumeData }) {
           placeholder="Paste Job Description (Optional)"
           value={jobDescription}
           onChange={(e) => setJobDescription(e.target.value)}
-          className={fieldClass}
+          className={fieldAreaClass}
         />
 
         <Button

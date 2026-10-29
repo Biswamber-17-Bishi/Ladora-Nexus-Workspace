@@ -1,4 +1,6 @@
 import { useState } from "react";
+import Button from "../ui/Button";
+import { fieldClass } from "../../styles/fieldClasses";
 
 export default function PDFChatInput({
   onSend,
@@ -34,16 +36,16 @@ export default function PDFChatInput({
             : "Ask anything about this PDF..."
         }
         disabled={loading || disabled}
-        className="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+        className={`flex-1 ${fieldClass}`}
       />
 
-      <button
+      <Button
+        plain
         type="submit"
         disabled={loading || disabled}
-        className="px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition font-medium"
       >
         {loading ? "Thinking..." : "Send"}
-      </button>
+      </Button>
     </form>
   );
 }

@@ -1,4 +1,4 @@
-import { fieldClass } from "../../styles/fieldClasses";
+import { fieldClass, fieldAreaClass } from "../../styles/fieldClasses";
 import { Plus, Trash2, Sparkles } from "lucide-react";
 import { useState } from "react";
 import toast from "react-hot-toast";
@@ -162,7 +162,7 @@ export default function ProjectsSection({
 
           <textarea
             rows={7}
-            className={fieldClass}
+            className={fieldAreaClass}
             placeholder="Project Description"
             value={project.description}
             onChange={(e) =>
