@@ -2,6 +2,9 @@ import bcrypt from "bcrypt";
 import User from "../models/User.js";
 import generateToken from "../utils/generateToken.js";
 
+// Basic email format check (server-side; the browser input alone is not enough)
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 // ==========================
 // Register User
 // ==========================
@@ -14,6 +17,23 @@ export const register = async (req, res) => {
       return res.status(400).json({
         success: false,
         message: "All fields are required",
+      });
+    }
+
+    // Validate email format
+    if (!EMAIL_REGEX.test(String(email).trim())) {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide a valid email address.",
+      });
+    }
+
+    // Validate password length BEFORE hashing
+    // (the schema minlength would otherwise check the hash, not the password)
+    if (String(password).length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: "Password must be at least 6 characters long.",
       });
     }
 
@@ -48,6 +68,14 @@ export const register = async (req, res) => {
     });
   } catch (error) {
     console.error(error);
+
+    // Unique-index race (duplicate email registered concurrently)
+    if (error.code === 11000) {
+      return res.status(400).json({
+        success: false,
+        message: "Email already registered",
+      });
+    }
 
     return res.status(500).json({
       success: false,

@@ -7,7 +7,9 @@ export const getResumePreview = async (resumeId, userId) => {
   }).lean();
 
   if (!resume) {
-    throw new Error("Resume not found.");
+    const error = new Error("Resume not found.");
+    error.statusCode = 404;
+    throw error;
   }
 
   return {

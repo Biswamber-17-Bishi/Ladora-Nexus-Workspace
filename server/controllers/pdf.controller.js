@@ -9,6 +9,25 @@ import {
   generateFlashcards,
   chatWithPDF,
 } from "../services/gemini.service.js";
+
+/**
+ * Shared error responder for PDF endpoints.
+ * Maps Mongoose CastError (invalid ObjectId) to 404, everything else to 500.
+ */
+const respondPdfError = (res, error, fallbackMessage) => {
+  if (error && error.name === "CastError") {
+    return res.status(404).json({
+      success: false,
+      message: "PDF not found.",
+    });
+  }
+
+  return res.status(500).json({
+    success: false,
+    message: (error && error.message) || fallbackMessage,
+  });
+};
+
 /**
  * Upload PDF
  * POST /api/pdf/upload
@@ -58,10 +77,7 @@ export const uploadPDF = async (req, res) => {
   } catch (error) {
     console.error("Upload PDF Error:", error);
 
-    res.status(500).json({
-      success: false,
-      message: error.message || "Failed to upload PDF.",
-    });
+    return respondPdfError(res, error, "Failed to upload PDF.");
   }
 };
 
@@ -85,10 +101,7 @@ export const getAllPDFs = async (req, res) => {
   } catch (error) {
     console.error("Get PDFs Error:", error);
 
-    res.status(500).json({
-      success: false,
-      message: "Failed to fetch PDFs.",
-    });
+    return respondPdfError(res, error, "Failed to fetch PDFs.");
   }
 };
 
@@ -117,10 +130,7 @@ export const getPDFById = async (req, res) => {
   } catch (error) {
     console.error("Get PDF Error:", error);
 
-    res.status(500).json({
-      success: false,
-      message: "Failed to fetch PDF.",
-    });
+    return respondPdfError(res, error, "Failed to fetch PDF.");
   }
 };
 
@@ -162,10 +172,7 @@ export const getPDFSummary = async (req, res) => {
   } catch (error) {
     console.error("Summary Error:", error);
 
-    res.status(500).json({
-      success: false,
-      message: error.message || "Failed to generate summary.",
-    });
+    return respondPdfError(res, error, "Failed to generate summary.");
   }
 };
 /**
@@ -195,10 +202,7 @@ export const getPDFNotes = async (req, res) => {
   } catch (error) {
     console.error("Study Notes Error:", error);
 
-    res.status(500).json({
-      success: false,
-      message: error.message || "Failed to generate study notes.",
-    });
+    return respondPdfError(res, error, "Failed to generate study notes.");
   }
 };
 
@@ -229,10 +233,7 @@ export const getPDFMCQs = async (req, res) => {
   } catch (error) {
     console.error("MCQ Error:", error);
 
-    res.status(500).json({
-      success: false,
-      message: error.message || "Failed to generate MCQs.",
-    });
+    return respondPdfError(res, error, "Failed to generate MCQs.");
   }
 };
 
@@ -265,12 +266,11 @@ export const getPDFInterviewQuestions = async (req, res) => {
   } catch (error) {
     console.error("Interview Error:", error);
 
-    res.status(500).json({
-      success: false,
-      message:
-        error.message ||
-        "Failed to generate interview questions.",
-    });
+    return respondPdfError(
+      res,
+      error,
+      "Failed to generate interview questions."
+    );
   }
 };
 
@@ -301,11 +301,7 @@ export const getPDFFlashcards = async (req, res) => {
   } catch (error) {
     console.error("Flashcards Error:", error);
 
-    res.status(500).json({
-      success: false,
-      message:
-        error.message || "Failed to generate flashcards.",
-    });
+    return respondPdfError(res, error, "Failed to generate flashcards.");
   }
 };
 /**
@@ -345,10 +341,7 @@ export const chatPDF = async (req, res) => {
   } catch (error) {
     console.error("Chat PDF Error:", error);
 
-    res.status(500).json({
-      success: false,
-      message: error.message || "Failed to chat with PDF.",
-    });
+    return respondPdfError(res, error, "Failed to chat with PDF.");
   }
 };
 
@@ -384,9 +377,6 @@ export const deletePDF = async (req, res) => {
   } catch (error) {
     console.error("Delete PDF Error:", error);
 
-    res.status(500).json({
-      success: false,
-      message: "Failed to delete PDF.",
-    });
+    return respondPdfError(res, error, "Failed to delete PDF.");
   }
 };

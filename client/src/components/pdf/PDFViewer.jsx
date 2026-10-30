@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Document, Page, pdfjs } from "react-pdf";
 
 import Button from "../ui/Button";
+import BASE_URL from "../../services/api";
 
 import "react-pdf/dist/Page/AnnotationLayer.css";
 import "react-pdf/dist/Page/TextLayer.css";
@@ -27,7 +28,7 @@ export default function PDFViewer({ pdf }) {
     );
   }
 
-  const pdfUrl = `http://localhost:5000/uploads/pdfs/${pdf.fileName}`;
+  const pdfUrl = `${BASE_URL.replace(/\/api\/?$/, "")}/uploads/pdfs/${pdf.fileName}`;
 
   return (
     <div className="rounded-card border border-line bg-surface-1 h-[700px] flex flex-col">

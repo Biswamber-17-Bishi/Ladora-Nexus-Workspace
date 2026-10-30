@@ -109,4 +109,33 @@ app.use((req, res) => {
   });
 });
 
+// =======================
+// Global Error Handler
+// Keeps error responses JSON-shaped and hides internal details.
+// =======================
+app.use((err, req, res, next) => {
+  // Multer file-upload errors (bad type, size limit, etc.)
+  if (err.name === "MulterError" || err.message === "Only PDF files are allowed.") {
+    return res.status(400).json({
+      success: false,
+      message: err.message,
+    });
+  }
+
+  // Invalid MongoDB ObjectId in route params
+  if (err.name === "CastError" && err.kind === "ObjectId") {
+    return res.status(404).json({
+      success: false,
+      message: "Resource not found.",
+    });
+  }
+
+  console.error("Unhandled error:", err);
+
+  return res.status(500).json({
+    success: false,
+    message: "Internal Server Error",
+  });
+});
+
 export default app;

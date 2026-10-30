@@ -38,6 +38,11 @@ import {
 import Button from "../../components/ui/Button";
 import { fieldClass, fieldAreaClass } from "../../styles/fieldClasses";
 
+// FastAPI data-analyzer service base URL. Defaults to the local service;
+// override with VITE_DATA_ANALYZER_URL at build time for other environments.
+const ANALYZER_API =
+  import.meta.env.VITE_DATA_ANALYZER_URL || "http://127.0.0.1:8000";
+
 export default function DataAnalyzer() {
   // ==========================================
   // Dataset States
@@ -198,7 +203,7 @@ export default function DataAnalyzer() {
       );
 
       const response = await fetch(
-        "http://127.0.0.1:8000/api/data/upload",
+        `${ANALYZER_API}/api/data/upload`,
         {
           method: "POST",
           body: formData,
@@ -271,7 +276,7 @@ export default function DataAnalyzer() {
       setError("");
 
       const response = await fetch(
-        "http://127.0.0.1:8000/api/data/visualize",
+        `${ANALYZER_API}/api/data/visualize`,
         {
           method: "POST",
 
@@ -381,7 +386,7 @@ export default function DataAnalyzer() {
       setAskError("");
 
       const response = await fetch(
-        "http://127.0.0.1:8000/api/data/ask",
+        `${ANALYZER_API}/api/data/ask`,
         {
           method: "POST",
 

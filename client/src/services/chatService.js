@@ -1,4 +1,6 @@
-const API_URL = "http://localhost:5000/api/chat";
+import BASE_URL from "./api";
+
+const API_URL = `${BASE_URL}/chat`;
 
 const getToken = () => localStorage.getItem("token");
 

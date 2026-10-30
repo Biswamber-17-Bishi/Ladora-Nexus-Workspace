@@ -71,7 +71,7 @@ export const remove = async (req, res) => {
   } catch (error) {
     console.error("Delete Image Error:", error);
 
-    return res.status(500).json({
+    return res.status(error.statusCode || 500).json({
       success: false,
       message: error.message || "Failed to delete image.",
     });

@@ -82,7 +82,9 @@ export const deleteImage = async (imageId, userId) => {
   });
 
   if (!image) {
-    throw new Error("Image not found.");
+    const error = new Error("Image not found.");
+    error.statusCode = 404;
+    throw error;
   }
 
   await image.deleteOne();

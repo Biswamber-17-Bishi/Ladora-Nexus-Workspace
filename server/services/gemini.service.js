@@ -1,4 +1,5 @@
 import { GoogleGenAI } from "@google/genai";
+import { GEMINI_TEXT_MODEL } from "../config/geminiModel.js";
 
 const ai = new GoogleGenAI({
   apiKey: process.env.GEMINI_API_KEY,
@@ -14,7 +15,7 @@ export async function askGemini(prompt) {
 
   try {
     const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash-lite",
+      model: GEMINI_TEXT_MODEL,
       contents: [
         {
           role: "user",
