@@ -9,51 +9,167 @@ const getHeaders = () => ({
   Authorization: `Bearer ${getToken()}`,
 });
 
-// Get all chats
-export const getChats = async () => {
-  const res = await fetch(API_URL, {
-    headers: getHeaders(),
-  });
+const parseError = async (res) => {
+  let data = null;
+  try {
+    data = await res.json();
+  } catch {
+    /* non-JSON body */
+  }
+  const err = new Error(data?.message || `Request failed (${res.status})`);
+  err.status = res.status;
+  throw err;
+};
 
+// ==========================
+// Conversations
+// ==========================
+
+// List / search chats (shaped: no messages, has preview + messageCount)
+export const getChats = async ({ q = "", filter = "all", limit = 100 } = {}) => {
+  const params = new URLSearchParams();
+  if (q) params.set("q", q);
+  if (filter && filter !== "all") params.set("filter", filter);
+  params.set("limit", String(limit));
+
+  const res = await fetch(`${API_URL}?${params}`, { headers: getHeaders() });
+  if (!res.ok) await parseError(res);
   return await res.json();
 };
 
-// Get one chat
+// Get one chat (full messages)
 export const getChat = async (id) => {
-  const res = await fetch(`${API_URL}/${id}`, {
-    headers: getHeaders(),
-  });
-
+  const res = await fetch(`${API_URL}/${id}`, { headers: getHeaders() });
+  if (!res.ok) await parseError(res);
   return await res.json();
 };
 
-// Create new chat
-export const createChat = async () => {
+// Create new chat (temporary chats are hidden from normal history)
+export const createChat = async (temporary = false) => {
   const res = await fetch(`${API_URL}/new`, {
     method: "POST",
     headers: getHeaders(),
+    body: JSON.stringify({ temporary }),
   });
-
+  if (!res.ok) await parseError(res);
   return await res.json();
 };
 
-// Send message
-export const sendMessage = async (chatId, message) => {
-  const res = await fetch(`${API_URL}/${chatId}/message`, {
-    method: "POST",
+// Rename / pin / archive
+export const updateChat = async (id, patch) => {
+  const res = await fetch(`${API_URL}/${id}`, {
+    method: "PATCH",
     headers: getHeaders(),
-    body: JSON.stringify({ message }),
+    body: JSON.stringify(patch),
   });
-
+  if (!res.ok) await parseError(res);
   return await res.json();
 };
 
-// Delete chat
-export const deleteChat = async (chatId) => {
-  const res = await fetch(`${API_URL}/${chatId}`, {
+// Delete chat (+ stored attachments)
+export const deleteChat = async (id) => {
+  const res = await fetch(`${API_URL}/${id}`, {
     method: "DELETE",
     headers: getHeaders(),
   });
+  if (!res.ok) await parseError(res);
+  return await res.json();
+};
 
+// Duplicate conversation (optionally up to a message) for branching
+export const branchChat = async (id, atMsgId) => {
+  const res = await fetch(`${API_URL}/${id}/branch`, {
+    method: "POST",
+    headers: getHeaders(),
+    body: JSON.stringify(atMsgId ? { atMsgId } : {}),
+  });
+  if (!res.ok) await parseError(res);
+  return await res.json();
+};
+
+// ==========================
+// NDJSON streaming core
+// Protocol: {"type":"meta"|"delta"|"done"|"error", ...} one JSON per line.
+// ==========================
+const streamRequest = async (path, body, onDelta, signal) => {
+  const res = await fetch(`${API_URL}${path}`, {
+    method: "POST",
+    headers: getHeaders(),
+    body: JSON.stringify(body),
+    signal,
+  });
+  if (!res.ok) await parseError(res);
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buf = "";
+  let final = null;
+
+  const handleLine = (line) => {
+    let ev;
+    try {
+      ev = JSON.parse(line);
+    } catch {
+      return; // ignore malformed line
+    }
+    if (ev.type === "delta") {
+      onDelta?.(ev.text);
+    } else if (ev.type === "error") {
+      const e = new Error(ev.message || "Generation failed.");
+      e.fromStream = true;
+      throw e;
+    } else if (ev.type === "done") {
+      final = ev;
+    }
+  };
+
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buf += decoder.decode(value, { stream: true });
+    let i;
+    while ((i = buf.indexOf("\n")) >= 0) {
+      const line = buf.slice(0, i).trim();
+      buf = buf.slice(i + 1);
+      if (line) handleLine(line);
+    }
+  }
+  if (buf.trim()) handleLine(buf.trim());
+
+  return final;
+};
+
+// Send a message (streaming)
+export const sendMessageStream = (chatId, body, onDelta, signal) =>
+  streamRequest(`/${chatId}/message?stream=1`, body, onDelta, signal);
+
+// Edit a user message (truncates after it, regenerates — streaming)
+export const editMessageStream = (chatId, msgId, body, onDelta, signal) =>
+  streamRequest(`/${chatId}/messages/${msgId}/edit?stream=1`, body, onDelta, signal);
+
+// Regenerate / retry the latest assistant reply (streaming)
+export const regenerateStream = (chatId, msgId, body, onDelta, signal) =>
+  streamRequest(`/${chatId}/messages/${msgId}/regenerate?stream=1`, body, onDelta, signal);
+
+// ==========================
+// Message operations
+// ==========================
+
+export const deleteMessage = async (chatId, msgId) => {
+  const res = await fetch(`${API_URL}/${chatId}/messages/${msgId}`, {
+    method: "DELETE",
+    headers: getHeaders(),
+  });
+  if (!res.ok) await parseError(res);
+  return await res.json();
+};
+
+export const setFeedback = async (chatId, msgId, value) => {
+  const res = await fetch(`${API_URL}/${chatId}/messages/${msgId}/feedback`, {
+    method: "POST",
+    headers: getHeaders(),
+    body: JSON.stringify({ value }),
+  });
+  if (!res.ok) await parseError(res);
   return await res.json();
 };

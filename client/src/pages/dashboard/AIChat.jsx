@@ -1,373 +1,515 @@
 import { useEffect, useRef, useState } from "react";
-import {
-  Bot,
-  SendHorizonal,
-  Sparkles,
-  User,
-  Plus,
-  Trash2,
-  PanelLeft,
-  X,
-} from "lucide-react";
+import toast from "react-hot-toast";
+import { Archive, GitBranch, PanelLeft, Pin } from "lucide-react";
 
 import {
-  getChats,
-  getChat,
+  branchChat,
   createChat,
   deleteChat,
-  sendMessage as sendChatMessage,
+  deleteMessage,
+  editMessageStream,
+  getChat,
+  getChats,
+  regenerateStream,
+  sendMessageStream,
+  setFeedback,
+  updateChat,
 } from "../../services/chatService";
 
-import Button from "../../components/ui/Button";
+import ChatSidebar from "../../components/chat/ChatSidebar";
+import MessageList from "../../components/chat/MessageList";
+import Composer from "../../components/chat/Composer";
 
+/**
+ * AI Chat 2.0 — conversational workspace orchestrator.
+ * Owns conversation state and the three streaming flows (send / edit /
+ * regenerate). UI lives in components/chat/*.
+ */
 export default function AIChat() {
-  const [message, setMessage] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [chats, setChats] = useState([]);
+  const [chatsLoading, setChatsLoading] = useState(true);
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState("all");
 
+  const [activeChat, setActiveChat] = useState(null);
   const [messages, setMessages] = useState([]);
 
-  const [chats, setChats] = useState([]);
-
-  const [selectedChat, setSelectedChat] = useState(null);
+  const [input, setInput] = useState("");
+  const [style, setStyle] = useState("standard");
+  const [streaming, setStreaming] = useState(false);
+  const [liveText, setLiveText] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  const bottomRef = useRef(null);
+  const abortRef = useRef(null);
+  const liveTextRef = useRef("");
+  const activeChatRef = useRef(null);
+  const searchRef = useRef(null);
+  const composerRef = useRef(null);
 
+  // Refs are synced in an effect (never during render — react-hooks/refs).
   useEffect(() => {
-    loadChats().catch(console.error);
-  }, []);
-  useEffect(() => {
-    bottomRef.current?.scrollIntoView({
-      behavior: "smooth",
-    });
-  }, [messages]);
+    activeChatRef.current = activeChat;
+  });
 
-  const loadChats = async () => {
+  // ==========================
+  // Conversation list
+  // ==========================
+  const reloadChats = async () => {
     try {
-      const data = await getChats();
-
-      if (!data.success) return;
-
-      setChats(data.chats);
-
-      if (data.chats.length > 0) {
-        if (!selectedChat) {
-          await loadChat(data.chats[0]._id);
-        }
-      } else {
-        setMessages([
-          {
-            role: "assistant",
-            text: "👋 Welcome to Ladora Nexus AI. Start a new conversation.",
-          },
-        ]);
-      }
-    } catch (err) {
-      console.error(err);
+      const data = await getChats({ q: query, filter });
+      setChats(data.chats || []);
+    } catch (e) {
+      toast.error(e.message || "Failed to load chats.");
+    } finally {
+      setChatsLoading(false);
     }
   };
 
-  const loadChat = async (id) => {
+  // Debounced reload whenever search text or filter changes; the cancelled
+  // flag prevents a slow earlier response from overwriting a newer one.
+  useEffect(() => {
+    let cancelled = false;
+    const t = setTimeout(async () => {
+      try {
+        const data = await getChats({ q: query, filter });
+        if (!cancelled) setChats(data.chats || []);
+      } catch (e) {
+        if (!cancelled) toast.error(e.message || "Failed to load chats.");
+      } finally {
+        if (!cancelled) setChatsLoading(false);
+      }
+    }, 300);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+  }, [query, filter]);
+
+  // ==========================
+  // Streaming core (shared by send / edit / regenerate)
+  // Returns { aborted, error } — never throws.
+  // ==========================
+  const runStream = async (invoke) => {
+    setStreaming(true);
+    liveTextRef.current = "";
+    setLiveText("");
+    const ctrl = new AbortController();
+    abortRef.current = ctrl;
+
+    try {
+      const final = await invoke(
+        (delta) => {
+          liveTextRef.current += delta;
+          setLiveText(liveTextRef.current);
+        },
+        ctrl.signal
+      );
+      if (final?.chat) {
+        setMessages(final.chat.messages || []);
+        setActiveChat(final.chat);
+      }
+      return { aborted: false, error: null };
+    } catch (e) {
+      const aborted = e.name === "AbortError" || ctrl.signal.aborted;
+      if (aborted) {
+        // Server persists the partial reply with status "stopped" — show it
+        // locally at once, then reconcile with the server shortly after.
+        const partial = liveTextRef.current;
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.status === "streaming"
+              ? { ...m, text: partial, status: "stopped" }
+              : m
+          )
+        );
+        setTimeout(() => {
+          reconcile();
+        }, 1500);
+        return { aborted: true, error: null };
+      }
+
+      // Provider/protocol failure: server already saved the failed state.
+      toast.error(e.message || "Generation failed.");
+      await reconcile();
+      return { aborted: false, error: e.message || "Generation failed." };
+    } finally {
+      setStreaming(false);
+      setLiveText("");
+      liveTextRef.current = "";
+      abortRef.current = null;
+    }
+  };
+
+  const reconcile = async () => {
+    const chat = activeChatRef.current;
+    if (!chat?._id) return;
+    try {
+      const data = await getChat(chat._id);
+      setActiveChat(data.chat);
+      setMessages(data.chat.messages || []);
+    } catch {
+      /* keep local state */
+    }
+  };
+
+  const stopGeneration = () => {
+    abortRef.current?.abort();
+  };
+
+  // ==========================
+  // Conversation actions
+  // ==========================
+  const selectChat = async (id) => {
     try {
       const data = await getChat(id);
-
-      if (!data.success) return;
-
-      setSelectedChat(data.chat);
-
-      if (data.chat.messages.length === 0) {
-        setMessages([
-          {
-            role: "assistant",
-            text: "👋 Welcome to Ladora Nexus AI. How can I help you today?",
-          },
-        ]);
-      } else {
-        setMessages(data.chat.messages);
-      }
-    } catch (err) {
-      console.error(err);
+      setActiveChat(data.chat);
+      setMessages(data.chat.messages || []);
+      setSidebarOpen(false);
+      composerRef.current?.focus();
+    } catch (e) {
+      toast.error(e.message || "Failed to open chat.");
     }
   };
 
-  const handleNewChat = async () => {
+  const newChat = async (temporary = false) => {
+    if (streaming) stopGeneration();
     try {
-      const data = await createChat();
-
-      if (!data.success) return;
-
-      setChats((prev) => [data.chat, ...prev]);
-
-      setSelectedChat(data.chat);
-
-      setMessages([
-        {
-          role: "assistant",
-          text: "👋 Welcome to Ladora Nexus AI. How can I help you today?",
-        },
-      ]);
-    } catch (err) {
-      console.error(err);
+      const data = await createChat(temporary);
+      setActiveChat(data.chat);
+      setMessages([]);
+      setInput("");
+      await reloadChats();
+      setSidebarOpen(false);
+      composerRef.current?.focus();
+    } catch (e) {
+      toast.error(e.message || "Failed to create chat.");
     }
   };
 
-  const handleDelete = async (id) => {
+  const branchActive = async () => {
+    const chat = activeChatRef.current;
+    if (!chat?._id) return;
+    try {
+      const data = await branchChat(chat._id);
+      await reloadChats();
+      await selectChat(data.chat._id);
+      toast.success("Branched into a new conversation.");
+    } catch (e) {
+      toast.error(e.message || "Failed to branch chat.");
+    }
+  };
+
+  const renameChat = async (id, title) => {
+    try {
+      await updateChat(id, { title });
+      setChats((prev) => prev.map((c) => (c._id === id ? { ...c, title } : c)));
+      if (activeChatRef.current?._id === id) {
+        setActiveChat((prev) => (prev ? { ...prev, title } : prev));
+      }
+    } catch (e) {
+      toast.error(e.message || "Failed to rename chat.");
+    }
+  };
+
+  const togglePin = async (id, pinned) => {
+    try {
+      await updateChat(id, { pinned });
+      await reloadChats();
+    } catch (e) {
+      toast.error(e.message || "Failed to update chat.");
+    }
+  };
+
+  const toggleArchive = async (id, archived) => {
+    try {
+      await updateChat(id, { archived });
+      await reloadChats();
+      toast.success(archived ? "Chat archived." : "Chat restored.");
+    } catch (e) {
+      toast.error(e.message || "Failed to update chat.");
+    }
+  };
+
+  const removeChat = async (id) => {
     try {
       await deleteChat(id);
-
-      if (selectedChat?._id === id) {
-        setSelectedChat(null);
+      if (activeChatRef.current?._id === id) {
+        setActiveChat(null);
+        setMessages([]);
       }
-      await loadChats();
-    } catch (err) {
-      console.error(err);
+      await reloadChats();
+      toast.success("Chat deleted.");
+    } catch (e) {
+      toast.error(e.message || "Failed to delete chat.");
     }
   };
 
-  const sendMessage = async () => {
-    if (!message.trim() || loading) return;
-
-    let chatId = selectedChat?._id;
+  // ==========================
+  // Message flows
+  // ==========================
+  const handleSend = async () => {
+    const text = input.trim();
+    if (!text || streaming) return;
+    setInput("");
 
     try {
-      if (!chatId) {
-        const newChat = await createChat();
-
-        if (!newChat.success) return;
-
-        chatId = newChat.chat._id;
-
-        setSelectedChat(newChat.chat);
-
-        setChats((prev) => [newChat.chat, ...prev]);
+      let chat = activeChatRef.current;
+      if (!chat?._id) {
+        const data = await createChat(false);
+        chat = data.chat;
+        setActiveChat(chat);
+        activeChatRef.current = chat;
+        reloadChats();
       }
 
-      const userMessage = {
-        role: "user",
-        text: message,
+      const pending = {
+        msgId: `local-pending-${Date.now()}`,
+        role: "assistant",
+        text: "",
+        status: "streaming",
       };
-
-      setMessages((prev) => [...prev, userMessage]);
-
-      const currentMessage = message;
-
-      setMessage("");
-
-      setLoading(true);
-
-      const data = await sendChatMessage(
-        chatId,
-        currentMessage
-      );
-
-      if (!data.success) {
-        throw new Error(
-          data.message || "Failed to send message."
-        );
-      }
-
-      setSelectedChat(data.chat);
-
-      setMessages(data.chat.messages);
-
-      setChats((prev) =>
-        prev.map((chat) =>
-          chat._id === data.chat._id ? data.chat : chat
-        )
-      );
-    } catch (error) {
-      console.error(error);
       setMessages((prev) => [
         ...prev,
-        {
-          role: "assistant",
-          text: "❌ " + error.message,
-        },
+        { msgId: `local-user-${Date.now()}`, role: "user", text, status: "complete" },
+        pending,
       ]);
-    } finally {
-      setLoading(false);
+
+      const { error } = await runStream((onDelta, signal) =>
+        sendMessageStream(chat._id, { message: text, style }, onDelta, signal)
+      );
+      if (!error) reloadChats();
+    } catch (e) {
+      toast.error(e.message || "Failed to send message.");
     }
   };
 
+  const handleEdit = async (msgId, newText) => {
+    if (streaming) {
+      toast.error("Wait for the current response to finish first.");
+      throw new Error("busy");
+    }
+    const chat = activeChatRef.current;
+    if (!chat?._id) throw new Error("No active chat.");
+
+    const idx = messages.findIndex((m) => m.msgId === msgId);
+    if (idx === -1) throw new Error("Message not found.");
+
+    // Optimistic: keep everything up to the edit, then a fresh placeholder
+    setMessages((prev) => [
+      ...prev.slice(0, idx).map((m) => (m.msgId === msgId ? { ...m, text: newText } : m)),
+      { msgId: `local-pending-${Date.now()}`, role: "assistant", text: "", status: "streaming" },
+    ]);
+
+    const { error } = await runStream((onDelta, signal) =>
+      editMessageStream(chat._id, msgId, { text: newText, style }, onDelta, signal)
+    );
+    reloadChats();
+    if (error) throw new Error(error);
+  };
+
+  const handleRegenerate = async (msgId) => {
+    if (streaming) {
+      toast.error("Wait for the current response to finish first.");
+      return;
+    }
+    const chat = activeChatRef.current;
+    if (!chat?._id) return;
+
+    const idx = messages.findIndex((m) => m.msgId === msgId);
+    if (idx === -1) return;
+
+    setMessages((prev) => [
+      ...prev.slice(0, idx),
+      { msgId: `local-pending-${Date.now()}`, role: "assistant", text: "", status: "streaming" },
+    ]);
+
+    const { error } = await runStream((onDelta, signal) =>
+      regenerateStream(chat._id, msgId, { style }, onDelta, signal)
+    );
+    if (!error) reloadChats();
+  };
+
+  const handleDeleteMessage = async (msgId) => {
+    const chat = activeChatRef.current;
+    if (!chat?._id || streaming) return;
+    try {
+      const data = await deleteMessage(chat._id, msgId);
+      setMessages(data.chat.messages || []);
+      setActiveChat(data.chat);
+    } catch (e) {
+      toast.error(e.message || "Failed to delete message.");
+    }
+  };
+
+  const handleFeedback = async (msgId, value) => {
+    const chat = activeChatRef.current;
+    if (!chat?._id) return;
+    try {
+      const data = await setFeedback(chat._id, msgId, value);
+      setMessages(data.chat.messages || []);
+    } catch (e) {
+      toast.error(e.message || "Failed to save feedback.");
+    }
+  };
+
+  const handleSuggest = (text) => {
+    setInput(text);
+    composerRef.current?.focus();
+  };
+
+  // ==========================
+  // Keyboard shortcuts
+  // ==========================
+  const keyRef = useRef({});
+  useEffect(() => {
+    keyRef.current = { newChat, stopGeneration, streaming, sidebarOpen };
+  });
+  useEffect(() => {
+    const onKey = (e) => {
+      const k = e.key.toLowerCase();
+      if ((e.ctrlKey || e.metaKey) && k === "k") {
+        e.preventDefault();
+        setSidebarOpen(true);
+        searchRef.current?.focus();
+      } else if ((e.ctrlKey || e.metaKey) && k === "n") {
+        e.preventDefault();
+        keyRef.current.newChat(false);
+      } else if (e.key === "Escape") {
+        if (keyRef.current.streaming) keyRef.current.stopGeneration();
+        else if (keyRef.current.sidebarOpen) setSidebarOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  // ==========================
+  // Render
+  // ==========================
+  const sidebarProps = {
+    chats,
+    activeId: activeChat?._id || null,
+    activeChat,
+    loading: chatsLoading,
+    query,
+    onQueryChange: setQuery,
+    filter,
+    onFilterChange: setFilter,
+    onSelect: selectChat,
+    onNew: () => newChat(false),
+    onNewTemp: () => newChat(true),
+    onRename: renameChat,
+    onDelete: removeChat,
+    onTogglePin: togglePin,
+    onToggleArchive: toggleArchive,
+    onClose: () => setSidebarOpen(false),
+  };
+
+  const isActiveChatArchived = !!activeChat?.archived;
+
   return (
-    <div className="flex h-[calc(100vh-80px)] bg-bg-deep text-ink">
-      {/* Sidebar: inline on lg+, off-canvas drawer below */}
-      <aside className="fixed inset-y-0 left-0 z-40 w-72 -translate-x-full overflow-y-auto border-r border-line bg-bg-deep/95 backdrop-blur-xl transition-transform duration-200 lg:static lg:z-auto lg:translate-x-0 lg:bg-bg-deep/60">
-        <div className="flex items-center justify-between border-b border-line p-5">
-          <Button
-            plain
-            fullWidth
-            onClick={handleNewChat}
-            leftIcon={<Plus size={18} />}
-          >
-            New Chat
-          </Button>
+    <div className="flex h-[calc(100vh-80px)] overflow-hidden bg-bg-deep text-ink">
+      {/* Desktop sidebar */}
+      <div className="hidden lg:block">
+        <ChatSidebar {...sidebarProps} searchRef={searchRef} />
+      </div>
 
-          <Button
-            plain
-            size="icon"
-            variant="ghost"
+      {/* Mobile drawer */}
+      {sidebarOpen && (
+        <div className="fixed inset-0 z-40 lg:hidden">
+          <div
+            className="absolute inset-0 bg-black/60"
             onClick={() => setSidebarOpen(false)}
-            aria-label="Close chat list"
-            className="ml-3 shrink-0 lg:hidden"
-          >
-            <X size={18} />
-          </Button>
-        </div>
-
-        <div className="p-4">
-          <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-faint">
-            Recent Chats
-          </p>
-
-          <div className="max-h-[60vh] space-y-2 overflow-y-auto pr-1">
-            {chats.map((chat) => (
-              <button
-                key={chat._id}
-                onClick={() => loadChat(chat._id)}
-                className={`flex w-full items-center justify-between rounded-xl px-4 py-3 text-left transition ${selectedChat?._id === chat._id
-                  ? "bg-accent text-ink"
-                  : "text-muted hover:bg-surface-2"
-                  }`}
-              >
-                <span className="truncate">
-                  {chat.title}
-                </span>
-
-                <Trash2
-                  size={15}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleDelete(chat._id);
-                  }}
-                  className="text-faint hover:text-red-400"
-                />
-              </button>
-            ))}
+            aria-hidden="true"
+          />
+          <div className="absolute left-0 top-0 h-full shadow-2xl">
+            <ChatSidebar {...sidebarProps} />
           </div>
         </div>
-      </aside>
-
-      {/* Backdrop (mobile only) */}
-      {sidebarOpen && (
-        <div
-          onClick={() => setSidebarOpen(false)}
-          className="fixed inset-0 z-30 bg-black/50 lg:hidden"
-        />
       )}
 
-      {/* Main */}
-      <div className="flex flex-1 flex-col">
+      {/* Conversation pane */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex h-12 shrink-0 items-center gap-2 border-b border-line px-3">
+          <button
+            type="button"
+            title="Open chat list"
+            className="rounded p-1.5 text-muted hover:bg-surface-2 hover:text-ink lg:hidden"
+            onClick={() => setSidebarOpen(true)}
+          >
+            <PanelLeft size={18} />
+          </button>
 
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-line bg-surface-1/50 px-4 py-5 sm:px-8">
-          <div className="flex min-w-0 items-center gap-3">
-            <Button
-              plain
-              size="icon"
-              variant="ghost"
-              onClick={() => setSidebarOpen(true)}
-              aria-label="Open chat list"
-              className="shrink-0 text-ink lg:hidden"
-            >
-              <PanelLeft size={18} />
-            </Button>
+          <h1 className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">
+            {activeChat?.title || "New chat"}
+          </h1>
 
-            <div className="min-w-0">
-              <h2 className="truncate text-2xl font-bold">
-                {selectedChat?.title || "AI Chat Assistant"}
-              </h2>
-
-              <p className="truncate text-sm text-muted">
-                Powered by Gemini AI
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 rounded-full bg-accent/10 px-4 py-2 text-cyan">
-            <Sparkles size={16} />
-            AI Online
-          </div>
-        </div>
-
-        {/* Messages */}
-        <div className="flex-1 overflow-y-auto p-8 space-y-6">
-
-          {messages.map((msg, index) => (
-            <div
-              key={index}
-              className={`flex ${msg.role === "assistant"
-                ? "justify-start"
-                : "justify-end"
-                }`}
-            >
-              <div
-                className={`flex max-w-3xl gap-4 rounded-2xl p-5 ${msg.role === "assistant"
-                  ? "border border-line bg-surface-1"
-                  : "bg-accent"
-                  }`}
-              >
-                <div className="mt-1">
-                  {msg.role === "assistant" ? (
-                    <Bot size={22} />
-                  ) : (
-                    <User size={22} />
-                  )}
-                </div>
-
-                <p className="whitespace-pre-wrap leading-7">
-                  {msg.text}
-                </p>
-              </div>
-            </div>
-          ))}
-
-          {loading && (
-            <div className="flex justify-start">
-              <div className="flex items-center gap-3 rounded-2xl border border-line bg-surface-1 px-5 py-4">
-                <Bot size={20} />
-                <span>Gemini is thinking...</span>
-              </div>
-            </div>
+          {activeChat?.temporary && (
+            <span className="shrink-0 rounded border border-cyan/40 bg-cyan/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-cyan">
+              Temporary
+            </span>
+          )}
+          {isActiveChatArchived && (
+            <span className="shrink-0 rounded border border-line bg-surface-2 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted">
+              Archived
+            </span>
           )}
 
-          <div ref={bottomRef}></div>
+          {activeChat?._id && (
+            <div className="flex shrink-0 items-center gap-1">
+              <button
+                type="button"
+                title="Branch this conversation"
+                className="rounded p-1.5 text-faint transition-colors hover:bg-surface-2 hover:text-ink"
+                onClick={branchActive}
+              >
+                <GitBranch size={16} />
+              </button>
+              <button
+                type="button"
+                title={activeChat.pinned ? "Unpin chat" : "Pin chat"}
+                className={`rounded p-1.5 transition-colors hover:bg-surface-2 ${
+                  activeChat.pinned ? "text-cyan" : "text-faint hover:text-ink"
+                }`}
+                onClick={() => togglePin(activeChat._id, !activeChat.pinned)}
+              >
+                <Pin size={16} />
+              </button>
+              <button
+                type="button"
+                title={activeChat.archived ? "Unarchive chat" : "Archive chat"}
+                className={`rounded p-1.5 transition-colors hover:bg-surface-2 ${
+                  activeChat.archived ? "text-accent" : "text-faint hover:text-ink"
+                }`}
+                onClick={() => toggleArchive(activeChat._id, !activeChat.archived)}
+              >
+                <Archive size={16} />
+              </button>
+            </div>
+          )}
+        </header>
 
-        </div>
-        {/* Input */}
-        <div className="border-t border-line bg-surface-1/50 p-6">
-          <div className="flex items-center gap-4 rounded-2xl border border-line bg-surface-1 px-5 py-4">
+        <MessageList
+          messages={messages}
+          streaming={streaming}
+          liveText={liveText}
+          onSuggest={handleSuggest}
+          onEdit={handleEdit}
+          onRegenerate={handleRegenerate}
+          onDelete={handleDeleteMessage}
+          onFeedback={handleFeedback}
+        />
 
-            <input
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  sendMessage();
-                }
-              }}
-              placeholder="Ask anything..."
-              className="flex-1 bg-transparent text-ink placeholder:text-faint focus:outline-none"
-            />
-
-            <Button
-              plain
-              size="iconLg"
-              onClick={sendMessage}
-              disabled={loading || !message.trim()}
-            >
-              <SendHorizonal size={20} />
-            </Button>
-
-          </div>
-
-          <p className="mt-3 text-center text-xs text-faint">
-            Gemini AI may produce inaccurate information. Verify important
-            responses.
-          </p>
-        </div>
-
+        <Composer
+          value={input}
+          onChange={setInput}
+          onSend={handleSend}
+          onStop={stopGeneration}
+          streaming={streaming}
+          style={style}
+          onStyleChange={setStyle}
+          inputRef={composerRef}
+        />
       </div>
     </div>
   );

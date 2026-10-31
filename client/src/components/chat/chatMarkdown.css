@@ -1,0 +1,25 @@
+/* Scoped styles for chat Markdown (imported by MarkdownContent.jsx) */
+
+/* Long KaTeX display equations scroll horizontally inside the bubble
+   instead of overflowing the page. */
+.chat-md .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 4px 0;
+  margin: 8px 0;
+}
+
+.chat-md .katex-display > .katex {
+  text-align: left;
+}
+
+/* Prevent any single long token (URLs, hashes) from forcing page-wide
+   horizontal scroll. */
+.chat-md {
+  overflow-wrap: anywhere;
+}
+
+/* Tables keep a readable minimum width while remaining scrollable. */
+.chat-md table {
+  min-width: max-content;
+}

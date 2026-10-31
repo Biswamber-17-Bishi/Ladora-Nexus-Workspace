@@ -1,200 +1,634 @@
-import Chat from "../models/Chat.js";
-import { generateResponse } from "../services/gemini.service.js";
+import { randomUUID } from "node:crypto";
+import fs from "fs";
+import path from "path";
 
-/**
- * Create a new chat
- */
+import Chat from "../models/Chat.js";
+import { GEMINI_TEXT_MODEL } from "../config/geminiModel.js";
+import {
+  buildContents,
+  buildSystemInstruction,
+  describeGeminiError,
+  streamChatReply,
+  RESPONSE_STYLES,
+} from "../services/gemini.service.js";
+
+// ==========================
+// Limits & validation
+// ==========================
+const MAX_MESSAGE_CHARS = 32000;
+const MAX_MESSAGES_PER_CHAT = 500;
+const MAX_TITLE_CHARS = 120;
+const CONTEXT_MESSAGE_LIMIT = 40; // turns sent to the model
+const TEMP_CHAT_TTL_MS = 24 * 60 * 60 * 1000; // temporary chats cleaned after 24h
+
+const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const badRequest = (res, message) =>
+  res.status(400).json({ success: false, message });
+
+const notFound = (res) =>
+  res.status(404).json({ success: false, message: "Chat not found." });
+
+const ensureMsgIds = (chat) => {
+  let changed = false;
+  for (const m of chat.messages) {
+    if (!m.msgId) {
+      m.msgId = randomUUID();
+      changed = true;
+    }
+  }
+  return changed;
+};
+
+const findMessageIndex = (chat, msgId) =>
+  chat.messages.findIndex((m) => m.msgId === msgId);
+
+const setMetadata = (chat) => {
+  chat.metadata = { ...(chat.metadata || {}), messageCount: chat.messages.length };
+  chat.markModified("metadata");
+};
+
+const validateStyle = (style) =>
+  Object.prototype.hasOwnProperty.call(RESPONSE_STYLES, style || "standard")
+    ? style || "standard"
+    : "standard";
+
+// ==========================
+// Conversation management
+// ==========================
+
 export const createChat = async (req, res) => {
   try {
+    const temporary = req.body?.temporary === true;
+
     const chat = await Chat.create({
       user: req.user.id,
       title: "New Chat",
       messages: [],
+      temporary,
+      metadata: { messageCount: 0 },
     });
 
-    return res.status(201).json({
-      success: true,
-      chat,
-    });
+    return res.status(201).json({ success: true, chat });
   } catch (error) {
     console.error("Create Chat Error:", error);
-
-    return res.status(500).json({
-      success: false,
-      message: "Failed to create chat.",
-    });
+    return res.status(500).json({ success: false, message: "Failed to create chat." });
   }
 };
 
 /**
- * Get all chats
+ * List/search conversations.
+ * GET /api/chat?q=&filter=all|pinned|archived&limit=
+ * Returns compact docs (last message only) for the sidebar.
  */
 export const getChats = async (req, res) => {
   try {
-    const chats = await Chat.find({
-      user: req.user.id,
-    }).sort({
-      updatedAt: -1,
+    // Opportunistic cleanup of expired temporary chats
+    Chat.deleteMany({ temporary: true, updatedAt: { $lt: new Date(Date.now() - TEMP_CHAT_TTL_MS) } })
+      .exec()
+      .catch(() => {});
+
+    const filter = String(req.query.filter || "all");
+    const q = (req.query.q || "").trim();
+    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 50, 1), 100);
+
+    const query = { user: req.user.id };
+
+    // NOTE: legacy documents predate the archived/pinned/temporary fields.
+    // `{field: false}` does NOT match documents where the field is absent,
+    // so negative filters must use `$ne: true` to keep old chats visible.
+    if (filter === "archived") {
+      query.archived = true;
+      query.temporary = { $ne: true };
+    } else if (filter === "pinned") {
+      query.pinned = true;
+      query.archived = { $ne: true };
+      query.temporary = { $ne: true };
+    } else {
+      query.archived = { $ne: true };
+      query.temporary = { $ne: true };
+    }
+
+    if (q) {
+      const re = new RegExp(escapeRegex(q), "i");
+      query.$or = [{ title: re }, { "messages.text": re }];
+    }
+
+    const chats = await Chat.find(query)
+      .select("-__v")
+      .limit(limit)
+      .sort({ pinned: -1, updatedAt: -1 })
+      .lean();
+
+    // Sidebar preview: last message of each chat
+    const shaped = chats.map((c) => {
+      const last = Array.isArray(c.messages) ? c.messages[c.messages.length - 1] : null;
+      const { messages, ...rest } = c;
+      return {
+        ...rest,
+        messageCount: c.metadata?.messageCount ?? (messages ? messages.length : 0),
+        preview: last ? String(last.text || "").slice(0, 100) : "",
+      };
     });
 
-    return res.json({
-      success: true,
-      chats,
-    });
+    return res.json({ success: true, chats: shaped });
   } catch (error) {
     console.error("Get Chats Error:", error);
-
-    return res.status(500).json({
-      success: false,
-      message: "Failed to fetch chats.",
-    });
+    return res.status(500).json({ success: false, message: "Failed to fetch chats." });
   }
 };
 
-/**
- * Get single chat
- */
 export const getChat = async (req, res) => {
   try {
-    const chat = await Chat.findOne({
-      _id: req.params.id,
-      user: req.user.id,
-    });
+    const chat = await Chat.findOne({ _id: req.params.id, user: req.user.id });
+    if (!chat) return notFound(res);
 
-    if (!chat) {
-      return res.status(404).json({
-        success: false,
-        message: "Chat not found.",
-      });
+    let dirty = ensureMsgIds(chat);
+
+    // Normalize any message left in "streaming" state by a crashed request
+    for (const m of chat.messages) {
+      if (m.status === "streaming") {
+        m.status = m.text?.trim() ? "stopped" : "failed";
+        dirty = true;
+      }
     }
 
-    return res.json({
-      success: true,
-      chat,
-    });
+    if (dirty) await chat.save();
+
+    return res.json({ success: true, chat });
   } catch (error) {
     console.error("Get Chat Error:", error);
-
-    return res.status(500).json({
-      success: false,
-      message: "Failed to fetch chat.",
-    });
+    return res.status(500).json({ success: false, message: "Failed to fetch chat." });
   }
 };
 
 /**
- * Send message to Gemini
+ * PATCH /api/chat/:id  — rename / pin / archive
  */
-export const sendMessage = async (req, res) => {
+export const updateChat = async (req, res) => {
   try {
-    const { message } = req.body;
+    const chat = await Chat.findOne({ _id: req.params.id, user: req.user.id });
+    if (!chat) return notFound(res);
 
-    if (!message || !message.trim()) {
-      return res.status(400).json({
-        success: false,
-        message: "Message is required.",
-      });
+    const { title, pinned, archived } = req.body || {};
+
+    if (title !== undefined) {
+      if (typeof title !== "string" || !title.trim()) {
+        return badRequest(res, "Title must be a non-empty string.");
+      }
+      if (title.trim().length > MAX_TITLE_CHARS) {
+        return badRequest(res, `Title must be at most ${MAX_TITLE_CHARS} characters.`);
+      }
+      chat.title = title.trim();
     }
 
-    const chat = await Chat.findOne({
-      _id: req.params.id,
-      user: req.user.id,
-    });
-
-    if (!chat) {
-      return res.status(404).json({
-        success: false,
-        message: "Chat not found.",
-      });
+    if (pinned !== undefined) {
+      if (typeof pinned !== "boolean") return badRequest(res, "'pinned' must be a boolean.");
+      chat.pinned = pinned;
     }
 
-    // Save user message
-    chat.messages.push({
-      role: "user",
-      text: message,
-    });
-
-    // Generate AI reply
-    const reply = await generateResponse(chat.messages);
-
-    // Save AI reply
-    chat.messages.push({
-      role: "assistant",
-      text: reply,
-    });
-
-    // Rename first chat automatically
-    if (chat.title === "New Chat") {
-      chat.title =
-        message.length > 40
-          ? message.substring(0, 40) + "..."
-          : message;
+    if (archived !== undefined) {
+      if (typeof archived !== "boolean") return badRequest(res, "'archived' must be a boolean.");
+      chat.archived = archived;
     }
 
     await chat.save();
-
-    return res.json({
-      success: true,
-      reply,
-      chat,
-    });
+    return res.json({ success: true, chat });
   } catch (error) {
-    console.error("Send Message Error:", error);
-
-    // Gemini temporary overload
-    if (error.status === 503) {
-      return res.status(503).json({
-        success: false,
-        message:
-          "Gemini AI is currently busy. Please try again in a few seconds.",
-      });
-    }
-
-    // Gemini API key missing
-    if (
-      error.message &&
-      error.message.includes("GEMINI_API_KEY")
-    ) {
-      return res.status(500).json({
-        success: false,
-        message: "Gemini API key is missing.",
-      });
-    }
-
-    return res.status(500).json({
-      success: false,
-      message: error.message || "Failed to send message.",
-    });
+    console.error("Update Chat Error:", error);
+    return res.status(500).json({ success: false, message: "Failed to update chat." });
   }
 };
 
 /**
- * Delete chat
+ * POST /api/chat/:id/branch — duplicate conversation (up to a message)
+ * so users can explore alternatives without destroying the original.
  */
-export const deleteChat = async (req, res) => {
+export const branchChat = async (req, res) => {
   try {
-    const chat = await Chat.findOneAndDelete({
-      _id: req.params.id,
-      user: req.user.id,
-    });
+    const source = await Chat.findOne({ _id: req.params.id, user: req.user.id });
+    if (!source) return notFound(res);
 
-    if (!chat) {
-      return res.status(404).json({
-        success: false,
-        message: "Chat not found.",
-      });
+    let messages = source.messages;
+
+    const atMsgId = req.body?.atMsgId;
+    if (atMsgId) {
+      const idx = findMessageIndex(source, atMsgId);
+      if (idx === -1) return badRequest(res, "Message not found in this chat.");
+      messages = source.messages.slice(0, idx + 1);
     }
 
-    return res.json({
-      success: true,
-      message: "Chat deleted successfully.",
+    const chat = await Chat.create({
+      user: req.user.id,
+      title: `Branch of ${source.title}`.slice(0, MAX_TITLE_CHARS),
+      messages: messages.map((m) => ({
+        msgId: randomUUID(),
+        role: m.role,
+        text: m.text,
+        attachments: m.attachments || [],
+        model: m.model || "",
+        status: m.status === "streaming" ? "stopped" : m.status || "complete",
+        citations: m.citations || [],
+      })),
+      branchOf: source._id,
+      metadata: { messageCount: messages.length },
     });
+
+    return res.status(201).json({ success: true, chat });
+  } catch (error) {
+    console.error("Branch Chat Error:", error);
+    return res.status(500).json({ success: false, message: "Failed to branch chat." });
+  }
+};
+
+export const deleteChat = async (req, res) => {
+  try {
+    const chat = await Chat.findOneAndDelete({ _id: req.params.id, user: req.user.id });
+    if (!chat) return notFound(res);
+
+    // Best-effort cleanup of this chat's stored attachments
+    for (const m of chat.messages) {
+      for (const a of m.attachments || []) {
+        try {
+          const name = path.basename(String(a.url || ""));
+          const file = path.join("uploads", "chat", name);
+          if (fs.existsSync(file)) fs.unlinkSync(file);
+        } catch {
+          /* ignore */
+        }
+      }
+    }
+
+    return res.json({ success: true, message: "Chat deleted successfully." });
   } catch (error) {
     console.error("Delete Chat Error:", error);
+    return res.status(500).json({ success: false, message: "Failed to delete chat." });
+  }
+};
 
-    return res.status(500).json({
-      success: false,
-      message: "Failed to delete chat.",
+// ==========================
+// Generation core (streaming + non-streaming)
+// ==========================
+
+const validateNewMessage = (chat, text) => {
+  if (typeof text !== "string" || !text.trim()) return "Message is required.";
+  if (text.length > MAX_MESSAGE_CHARS)
+    return `Message is too long (max ${MAX_MESSAGE_CHARS.toLocaleString()} characters).`;
+  if (chat.messages.length >= MAX_MESSAGES_PER_CHAT)
+    return `This conversation reached its limit of ${MAX_MESSAGES_PER_CHAT} messages. Start a new chat.`;
+  return null;
+};
+
+/**
+ * Runs the model and writes NDJSON to the response when streaming.
+ * Protocol:
+ *   {"type":"meta","messageId":"..."}
+ *   {"type":"delta","text":"..."}
+ *   {"type":"done","message":{...},"chat":{...}}
+ *   {"type":"error","message":"...","messageId":"..."}
+ * Client disconnect => partial text saved with status "stopped".
+ */
+const runGeneration = async (req, res, chat, { stream, style, temperature }) => {
+  // History for the model: stored messages (placeholders with empty text are
+  // excluded automatically), real user/model roles, last N turns.
+  const contents = buildContents(chat.messages, CONTEXT_MESSAGE_LIMIT);
+  const systemInstruction = buildSystemInstruction(style);
+
+  const assistantMsg = chat.messages[chat.messages.length - 1];
+  if (!assistantMsg || assistantMsg.role !== "assistant" || assistantMsg.text !== "") {
+    return res.status(500).json({ success: false, message: "Internal state error." });
+  }
+  assistantMsg.model = GEMINI_TEXT_MODEL;
+
+  // Client-abort detection: res "close" fires on normal end (writableEnded
+  // true => ignore) or premature termination (writableEnded false => aborted).
+  let clientGone = false;
+  const onClose = () => {
+    if (!res.writableEnded) clientGone = true;
+  };
+  res.on("close", onClose);
+
+  const writeLine = (obj) => {
+    if (clientGone || res.writableEnded) return;
+    try {
+      res.write(JSON.stringify(obj) + "\n");
+    } catch {
+      clientGone = true;
+    }
+  };
+
+  if (stream) {
+    res.status(200);
+    res.set({
+      "Content-Type": "application/x-ndjson; charset=utf-8",
+      "Cache-Control": "no-cache, no-transform",
+      "X-Accel-Buffering": "no",
     });
+    res.flushHeaders?.();
+    writeLine({ type: "meta", messageId: assistantMsg.msgId });
+  }
+
+  try {
+    const { text, aborted } = await streamChatReply({
+      contents,
+      systemInstruction,
+      temperature,
+      // Deltas are ONLY for the streaming response shape; the classic JSON
+      // path must stay a single clean payload.
+      onDelta: stream ? (delta) => writeLine({ type: "delta", text: delta }) : undefined,
+      isAborted: () => clientGone,
+    });
+
+    assistantMsg.text = text.trim();
+    assistantMsg.status = aborted || clientGone ? "stopped" : "complete";
+    if (!assistantMsg.text && assistantMsg.status === "complete") {
+      assistantMsg.status = "failed";
+    }
+    setMetadata(chat);
+    await chat.save();
+
+    if (clientGone) return;
+
+    if (stream) {
+      writeLine({
+        type: "done",
+        message: assistantMsg.toObject ? assistantMsg.toObject() : assistantMsg,
+        chat,
+      });
+      return res.end();
+    }
+
+    return res.json({ success: true, reply: assistantMsg.text, chat });
+  } catch (error) {
+    console.error("Generate Error:", error);
+    const message = describeGeminiError(error);
+
+    assistantMsg.status = "failed";
+    if (!assistantMsg.text) assistantMsg.text = "";
+    setMetadata(chat);
+    await chat.save().catch(() => {});
+
+    if (clientGone) return;
+
+    if (stream) {
+      writeLine({ type: "error", message, messageId: assistantMsg.msgId });
+      return res.end();
+    }
+
+    const status = error?.status === 503 ? 503 : 500;
+    return res.status(status).json({ success: false, message });
+  } finally {
+    res.off?.("close", onClose);
+  }
+};
+
+/**
+ * POST /api/chat/:id/message   (body: {message, style?, temperature?, stream?})
+ * Streaming when ?stream=1 or body.stream — NDJSON; otherwise classic JSON.
+ */
+export const sendMessage = async (req, res) => {
+  try {
+    const stream = req.query.stream === "1" || req.body?.stream === true;
+    const { message, style, temperature } = req.body || {};
+
+    const chat = await Chat.findOne({ _id: req.params.id, user: req.user.id });
+    if (!chat) return notFound(res);
+
+    const invalid = validateNewMessage(chat, message);
+    if (invalid) {
+      if (stream) {
+        res.set("Content-Type", "application/x-ndjson; charset=utf-8");
+        return res.end(JSON.stringify({ type: "error", message: invalid }) + "\n");
+      }
+      return badRequest(res, invalid);
+    }
+
+    ensureMsgIds(chat);
+
+    const now = new Date();
+    chat.messages.push({
+      msgId: randomUUID(),
+      role: "user",
+      text: message.trim(),
+      attachments: [],
+      status: "complete",
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    // Auto-title from the first message (existing behaviour)
+    if (chat.title === "New Chat") {
+      const t = message.trim();
+      chat.title = t.length > 40 ? t.substring(0, 40) + "..." : t;
+    }
+
+    chat.messages.push({
+      msgId: randomUUID(),
+      role: "assistant",
+      text: "",
+      status: "streaming",
+      model: "gemini",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    setMetadata(chat);
+    await chat.save();
+
+    return runGeneration(req, res, chat, {
+      stream,
+      style: validateStyle(style),
+      temperature:
+        typeof temperature === "number" && temperature >= 0 && temperature <= 2
+          ? temperature
+          : undefined,
+    });
+  } catch (error) {
+    console.error("Send Message Error:", error);
+    if (!res.headersSent) {
+      return res.status(500).json({ success: false, message: error.message || "Failed to send message." });
+    }
+    try {
+      res.write(JSON.stringify({ type: "error", message: "Internal error." }) + "\n");
+      res.end();
+    } catch {
+      /* ignore */
+    }
+  }
+};
+
+/**
+ * POST /api/chat/:id/messages/:msgId/edit — edit a user message,
+ * truncate everything after it and regenerate (streaming supported).
+ */
+export const editMessage = async (req, res) => {
+  try {
+    const stream = req.query.stream === "1" || req.body?.stream === true;
+    const { text, style, temperature } = req.body || {};
+    const invalidText =
+      typeof text !== "string" || !text.trim()
+        ? "Message is required."
+        : text.length > MAX_MESSAGE_CHARS
+          ? `Message is too long (max ${MAX_MESSAGE_CHARS.toLocaleString()} characters).`
+          : null;
+    if (invalidText) {
+      if (stream) {
+        res.set("Content-Type", "application/x-ndjson; charset=utf-8");
+        return res.end(JSON.stringify({ type: "error", message: invalidText }) + "\n");
+      }
+      return badRequest(res, invalidText);
+    }
+
+    const chat = await Chat.findOne({ _id: req.params.id, user: req.user.id });
+    if (!chat) return notFound(res);
+
+    const idx = findMessageIndex(chat, req.params.msgId);
+    if (idx === -1) return badRequest(res, "Message not found in this chat.");
+    if (chat.messages[idx].role !== "user") {
+      return badRequest(res, "Only user messages can be edited. Use regenerate for assistant replies.");
+    }
+
+    // Keep messages up to the edited one, update its text
+    chat.messages = chat.messages.slice(0, idx + 1);
+    chat.messages[idx].text = text.trim();
+    chat.messages[idx].updatedAt = new Date();
+
+    // New assistant placeholder
+    chat.messages.push({
+      msgId: randomUUID(),
+      role: "assistant",
+      text: "",
+      status: "streaming",
+      model: "gemini",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    setMetadata(chat);
+    await chat.save();
+
+    return runGeneration(req, res, chat, {
+      stream,
+      style: validateStyle(style),
+      temperature:
+        typeof temperature === "number" && temperature >= 0 && temperature <= 2
+          ? temperature
+          : undefined,
+    });
+  } catch (error) {
+    console.error("Edit Message Error:", error);
+    if (!res.headersSent) {
+      return res.status(500).json({ success: false, message: error.message || "Failed to edit message." });
+    }
+    try {
+      res.write(JSON.stringify({ type: "error", message: "Internal error." }) + "\n");
+      res.end();
+    } catch {
+      /* ignore */
+    }
+  }
+};
+
+/**
+ * POST /api/chat/:id/messages/:msgId/regenerate — regenerate the LAST
+ * assistant reply (also used as "retry" for failed responses).
+ */
+export const regenerateMessage = async (req, res) => {
+  try {
+    const stream = req.query.stream === "1" || req.body?.stream === true;
+    const { style, temperature } = req.body || {};
+
+    const chat = await Chat.findOne({ _id: req.params.id, user: req.user.id });
+    if (!chat) return notFound(res);
+
+    const idx = findMessageIndex(chat, req.params.msgId);
+    if (idx === -1) return badRequest(res, "Message not found in this chat.");
+    if (chat.messages[idx].role === "user") {
+      return badRequest(res, "That is a user message — use edit instead.");
+    }
+    if (idx !== chat.messages.length - 1) {
+      return badRequest(
+        res,
+        "Only the latest response can be regenerated. Use edit on an earlier message, or branch the chat."
+      );
+    }
+
+    // Drop the old reply and re-run from the remaining history
+    chat.messages = chat.messages.slice(0, idx);
+    chat.messages.push({
+      msgId: randomUUID(),
+      role: "assistant",
+      text: "",
+      status: "streaming",
+      model: "gemini",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    setMetadata(chat);
+    await chat.save();
+
+    return runGeneration(req, res, chat, {
+      stream,
+      style: validateStyle(style),
+      temperature:
+        typeof temperature === "number" && temperature >= 0 && temperature <= 2
+          ? temperature
+          : undefined,
+    });
+  } catch (error) {
+    console.error("Regenerate Error:", error);
+    if (!res.headersSent) {
+      return res.status(500).json({ success: false, message: error.message || "Failed to regenerate." });
+    }
+    try {
+      res.write(JSON.stringify({ type: "error", message: "Internal error." }) + "\n");
+      res.end();
+    } catch {
+      /* ignore */
+    }
+  }
+};
+
+// ==========================
+// Message-level operations
+// ==========================
+
+export const deleteMessage = async (req, res) => {
+  try {
+    const chat = await Chat.findOne({ _id: req.params.id, user: req.user.id });
+    if (!chat) return notFound(res);
+
+    const idx = findMessageIndex(chat, req.params.msgId);
+    if (idx === -1) return badRequest(res, "Message not found in this chat.");
+
+    chat.messages.splice(idx, 1);
+    setMetadata(chat);
+    await chat.save();
+
+    return res.json({ success: true, chat });
+  } catch (error) {
+    console.error("Delete Message Error:", error);
+    return res.status(500).json({ success: false, message: "Failed to delete message." });
+  }
+};
+
+export const setFeedback = async (req, res) => {
+  try {
+    const { value } = req.body || {};
+    if (value !== "up" && value !== "down" && value !== null) {
+      return badRequest(res, "Feedback must be 'up', 'down' or null.");
+    }
+
+    const chat = await Chat.findOne({ _id: req.params.id, user: req.user.id });
+    if (!chat) return notFound(res);
+
+    const idx = findMessageIndex(chat, req.params.msgId);
+    if (idx === -1) return badRequest(res, "Message not found in this chat.");
+
+    chat.messages[idx].feedback = value;
+    await chat.save();
+
+    return res.json({ success: true, chat });
+  } catch (error) {
+    console.error("Feedback Error:", error);
+    return res.status(500).json({ success: false, message: "Failed to save feedback." });
   }
 };

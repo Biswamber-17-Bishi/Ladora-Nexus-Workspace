@@ -1,40 +1,85 @@
 import express from "express";
 
 import authMiddleware from "../middleware/auth.middleware.js";
+import { rateLimit } from "../middleware/rateLimit.middleware.js";
 
 import {
   createChat,
   getChats,
   getChat,
-  sendMessage,
+  updateChat,
+  branchChat,
   deleteChat,
+  sendMessage,
+  editMessage,
+  regenerateMessage,
+  deleteMessage,
+  setFeedback,
 } from "../controllers/chat.controller.js";
 
 const router = express.Router();
 
-/**
- * Create new chat
- */
-router.post("/new", authMiddleware, createChat);
+// All chat routes require authentication
+router.use(authMiddleware);
+
+// Rate limits (per user): generation is the expensive path (AI cost)
+const generationLimit = rateLimit(15, 60_000, "chat:generate"); // 15 generations/min
+const writeLimit = rateLimit(30, 60_000, "chat:write"); // 30 writes/min
+const readLimit = rateLimit(120, 60_000, "chat:read"); // 120 reads/min
 
 /**
- * Get all chats
+ * Create new chat (body: { temporary?: boolean })
  */
-router.get("/", authMiddleware, getChats);
+router.post("/new", writeLimit, createChat);
+
+/**
+ * List / search chats  (?q=&filter=all|pinned|archived&limit=)
+ */
+router.get("/", readLimit, getChats);
 
 /**
  * Get single chat
  */
-router.get("/:id", authMiddleware, getChat);
+router.get("/:id", readLimit, getChat);
 
 /**
- * Send message
+ * Update chat: rename / pin / archive
  */
-router.post("/:id/message", authMiddleware, sendMessage);
+router.patch("/:id", writeLimit, updateChat);
 
 /**
- * Delete chat
+ * Branch chat (duplicate up to a message for alternative exploration)
  */
-router.delete("/:id", authMiddleware, deleteChat);
+router.post("/:id/branch", writeLimit, branchChat);
+
+/**
+ * Delete chat (also cleans up stored attachments)
+ */
+router.delete("/:id", writeLimit, deleteChat);
+
+/**
+ * Send message  (?stream=1 -> NDJSON streaming, otherwise classic JSON)
+ */
+router.post("/:id/message", generationLimit, sendMessage);
+
+/**
+ * Edit a user message (truncates after it and regenerates)
+ */
+router.post("/:id/messages/:msgId/edit", generationLimit, editMessage);
+
+/**
+ * Regenerate / retry the latest assistant message
+ */
+router.post("/:id/messages/:msgId/regenerate", generationLimit, regenerateMessage);
+
+/**
+ * Delete an individual message
+ */
+router.delete("/:id/messages/:msgId", writeLimit, deleteMessage);
+
+/**
+ * Feedback on a message (up | down | null)
+ */
+router.post("/:id/messages/:msgId/feedback", writeLimit, setFeedback);
 
 export default router;
