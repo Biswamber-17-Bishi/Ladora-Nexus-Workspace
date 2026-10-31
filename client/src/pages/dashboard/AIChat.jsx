@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
-import { Archive, GitBranch, PanelLeft, Paperclip, Pin, Upload, X } from "lucide-react";
+import { Archive, Download, FileDown, FileText, GitBranch, PanelLeft, Paperclip, Pin, Settings2, Upload, X } from "lucide-react";
 
 import {
   branchChat,
@@ -10,6 +10,7 @@ import {
   editMessageStream,
   getChat,
   getChats,
+  getChatSettings,
   regenerateStream,
   sendMessageStream,
   setFeedback,
@@ -20,7 +21,9 @@ import {
 import ChatSidebar from "../../components/chat/ChatSidebar";
 import MessageList from "../../components/chat/MessageList";
 import Composer from "../../components/chat/Composer";
+import SettingsModal from "../../components/chat/SettingsModal";
 import { formatBytes } from "../../utils/format";
+import { exportMarkdown, exportPdf } from "../../utils/chatExport";
 
 // Client-side mirror of the server attachment allow-list
 const ATTACH_EXTS = [".pdf", ".txt", ".md", ".markdown", ".log", ".csv", ".xlsx", ".png", ".jpg", ".jpeg", ".webp"];
@@ -43,6 +46,23 @@ export default function AIChat() {
 
   const [input, setInput] = useState("");
   const [style, setStyle] = useState("standard");
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
+
+  // Adopt the user's saved default style once on mount
+  useEffect(() => {
+    let alive = true;
+    getChatSettings()
+      .then((d) => {
+        if (alive && d.settings?.defaultStyle) setStyle(d.settings.defaultStyle);
+      })
+      .catch(() => {
+        /* settings are optional */
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
   const [streaming, setStreaming] = useState(false);
   const [liveText, setLiveText] = useState("");
   const [toolEvents, setToolEvents] = useState([]); // live tool chips this generation
@@ -616,6 +636,65 @@ export default function AIChat() {
             </span>
           )}
 
+          <div className="flex shrink-0 items-center gap-1">
+            {activeChat?._id && messages.length > 0 && (
+              <div className="relative">
+                <button
+                  type="button"
+                  title="Export this conversation"
+                  aria-label="Export conversation"
+                  aria-expanded={exportOpen}
+                  onClick={() => setExportOpen((v) => !v)}
+                  className={`rounded p-1.5 transition-colors hover:bg-surface-2 ${
+                    exportOpen ? "text-accent" : "text-faint hover:text-ink"
+                  }`}
+                >
+                  <Download size={16} />
+                </button>
+                {exportOpen && (
+                  <>
+                    <div
+                      className="fixed inset-0 z-30"
+                      aria-hidden="true"
+                      onClick={() => setExportOpen(false)}
+                    />
+                    <div className="absolute right-0 z-40 mt-1 w-44 rounded-xl border border-line bg-surface-1 py-1 shadow-xl">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setExportOpen(false);
+                          exportMarkdown(activeChat, messages);
+                        }}
+                        className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs text-muted transition-colors hover:bg-surface-2 hover:text-ink"
+                      >
+                        <FileText size={14} /> Markdown (.md)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setExportOpen(false);
+                          exportPdf(activeChat, messages);
+                        }}
+                        className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs text-muted transition-colors hover:bg-surface-2 hover:text-ink"
+                      >
+                        <FileDown size={14} /> PDF (.pdf)
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+            <button
+              type="button"
+              title="Chat settings"
+              aria-label="Chat settings"
+              onClick={() => setSettingsOpen(true)}
+              className="rounded p-1.5 text-faint transition-colors hover:bg-surface-2 hover:text-ink"
+            >
+              <Settings2 size={16} />
+            </button>
+          </div>
+
           {activeChat?._id && (
             <div className="flex shrink-0 items-center gap-1">
               <button
@@ -688,6 +767,15 @@ export default function AIChat() {
           style={style}
           onStyleChange={setStyle}
           inputRef={composerRef}
+        />
+
+        <SettingsModal
+          open={settingsOpen}
+          onClose={() => setSettingsOpen(false)}
+          onSaved={(s) => {
+            if (s?.defaultStyle) setStyle(s.defaultStyle);
+            toast.success("Chat settings saved");
+          }}
         />
       </div>
     </div>

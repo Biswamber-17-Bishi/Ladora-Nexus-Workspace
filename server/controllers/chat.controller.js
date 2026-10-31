@@ -3,6 +3,7 @@ import fs from "fs";
 import path from "path";
 
 import Chat from "../models/Chat.js";
+import ChatSettings from "../models/ChatSettings.js";
 import { GEMINI_TEXT_MODEL } from "../config/geminiModel.js";
 import {
   CHAT_FILES_DIR,
@@ -57,10 +58,12 @@ const setMetadata = (chat) => {
   chat.markModified("metadata");
 };
 
-const validateStyle = (style) =>
-  Object.prototype.hasOwnProperty.call(RESPONSE_STYLES, style || "standard")
-    ? style || "standard"
-    : "standard";
+// Validate a style, falling back to the user's saved default, then "standard"
+const validateStyle = (style, fallback) => {
+  const pick = (s) =>
+    Object.prototype.hasOwnProperty.call(RESPONSE_STYLES, s || "") ? s : null;
+  return pick(style) || pick(fallback) || "standard";
+};
 
 // ==========================
 // Conversation management
@@ -371,9 +374,18 @@ const runGeneration = async (req, res, chat, { stream, style, temperature }) => 
   // inlined images, last N turns.
   const contents = await buildContentsWithAttachments(chat.messages, CONTEXT_MESSAGE_LIMIT);
   const datasetIds = collectDatasetIds(chat);
-  const systemInstruction = `${buildSystemInstruction(style)}\n\n${buildToolInstruction({
-    datasetIds,
-  })}`;
+  let systemInstruction = `${buildSystemInstruction(style)}\n\n${buildToolInstruction({ datasetIds })}`;
+
+  // Personalization: append the user's saved custom instructions, if any.
+  // Settings are optional — failures never block generation.
+  try {
+    const settings = await ChatSettings.findOne({ user: chat.user }).lean();
+    if (settings?.customInstructions?.trim()) {
+      systemInstruction += `\n\nUser's personal instructions (follow them unless they conflict with safety or core behaviour):\n${settings.customInstructions.trim()}`;
+    }
+  } catch {
+    /* ignore */
+  }
 
   // Tool-loop streaming state (JSON-envelope protocol, see tools.service.js).
   // Replies that LOOK like an envelope/fence are buffered instead of streamed
@@ -533,6 +545,10 @@ export const sendMessage = async (req, res) => {
   try {
     const stream = req.query.stream === "1" || req.body?.stream === true;
     const { message, style, temperature } = req.body || {};
+    // Personalized default style when the client didn't send one
+    const saved = await ChatSettings.findOne({ user: req.user.id })
+      .lean()
+      .catch(() => null);
 
     const chat = await Chat.findOne({ _id: req.params.id, user: req.user.id });
     if (!chat) return notFound(res);
@@ -623,7 +639,7 @@ export const sendMessage = async (req, res) => {
 
     return runGeneration(req, res, chat, {
       stream,
-      style: validateStyle(style),
+      style: validateStyle(style, saved?.defaultStyle),
       temperature:
         typeof temperature === "number" && temperature >= 0 && temperature <= 2
           ? temperature
@@ -651,6 +667,10 @@ export const editMessage = async (req, res) => {
   try {
     const stream = req.query.stream === "1" || req.body?.stream === true;
     const { text, style, temperature } = req.body || {};
+    // Personalized default style when the client didn't send one
+    const saved = await ChatSettings.findOne({ user: req.user.id })
+      .lean()
+      .catch(() => null);
     const invalidText =
       typeof text !== "string" || !text.trim()
         ? "Message is required."
@@ -694,7 +714,7 @@ export const editMessage = async (req, res) => {
 
     return runGeneration(req, res, chat, {
       stream,
-      style: validateStyle(style),
+      style: validateStyle(style, saved?.defaultStyle),
       temperature:
         typeof temperature === "number" && temperature >= 0 && temperature <= 2
           ? temperature
@@ -722,6 +742,10 @@ export const regenerateMessage = async (req, res) => {
   try {
     const stream = req.query.stream === "1" || req.body?.stream === true;
     const { style, temperature } = req.body || {};
+    // Personalized default style when the client didn't send one
+    const saved = await ChatSettings.findOne({ user: req.user.id })
+      .lean()
+      .catch(() => null);
 
     const chat = await Chat.findOne({ _id: req.params.id, user: req.user.id });
     if (!chat) return notFound(res);
@@ -754,7 +778,7 @@ export const regenerateMessage = async (req, res) => {
 
     return runGeneration(req, res, chat, {
       stream,
-      style: validateStyle(style),
+      style: validateStyle(style, saved?.defaultStyle),
       temperature:
         typeof temperature === "number" && temperature >= 0 && temperature <= 2
           ? temperature
@@ -817,5 +841,56 @@ export const setFeedback = async (req, res) => {
   } catch (error) {
     console.error("Feedback Error:", error);
     return res.status(500).json({ success: false, message: "Failed to save feedback." });
+  }
+};
+
+// ==========================
+// Personalization settings
+// ==========================
+
+/** GET /api/chat/settings — current user's chat personalization */
+export const getChatSettings = async (req, res) => {
+  try {
+    const doc = await ChatSettings.findOne({ user: req.user.id }).lean();
+    return res.json({
+      success: true,
+      settings: {
+        defaultStyle: doc?.defaultStyle || "standard",
+        customInstructions: doc?.customInstructions || "",
+      },
+    });
+  } catch (error) {
+    console.error("Get Chat Settings Error:", error);
+    return res.status(500).json({ success: false, message: "Failed to load settings." });
+  }
+};
+
+/** PUT /api/chat/settings — save personalization (upsert) */
+export const updateChatSettings = async (req, res) => {
+  try {
+    const { defaultStyle, customInstructions } = req.body || {};
+    const style = validateStyle(defaultStyle, "standard");
+    const instructions =
+      typeof customInstructions === "string" ? customInstructions.trim() : "";
+    if (instructions.length > 1000) {
+      return badRequest(res, "Custom instructions are too long (max 1000 characters).");
+    }
+
+    const doc = await ChatSettings.findOneAndUpdate(
+      { user: req.user.id },
+      { $set: { defaultStyle: style, customInstructions: instructions } },
+      { new: true, upsert: true, setDefaultsOnInsert: true, runValidators: true }
+    ).lean();
+
+    return res.json({
+      success: true,
+      settings: {
+        defaultStyle: doc?.defaultStyle || style,
+        customInstructions: doc?.customInstructions || instructions,
+      },
+    });
+  } catch (error) {
+    console.error("Update Chat Settings Error:", error);
+    return res.status(500).json({ success: false, message: "Failed to save settings." });
   }
 };

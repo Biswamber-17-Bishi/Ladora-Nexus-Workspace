@@ -15,6 +15,8 @@ import {
   regenerateMessage,
   deleteMessage,
   setFeedback,
+  getChatSettings,
+  updateChatSettings,
 } from "../controllers/chat.controller.js";
 import {
   requireOwnChat,
@@ -44,6 +46,12 @@ router.get("/tools/status", readLimit, async (req, res) => {
     return res.status(500).json({ success: false, message: "Failed to read tool status." });
   }
 });
+
+/**
+ * Personalization settings (must be registered before /:id)
+ */
+router.get("/settings", readLimit, getChatSettings);
+router.put("/settings", writeLimit, updateChatSettings);
 
 /**
  * Create new chat (body: { temporary?: boolean })

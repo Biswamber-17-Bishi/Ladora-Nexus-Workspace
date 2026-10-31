@@ -164,6 +164,26 @@ export const getToolsStatus = async () => {
 };
 
 // ==========================
+// Personalization settings
+// ==========================
+
+export const getChatSettings = async () => {
+  const res = await fetch(`${API_URL}/settings`, { headers: getHeaders() });
+  if (!res.ok) await parseError(res);
+  return await res.json();
+};
+
+export const updateChatSettings = async (settings) => {
+  const res = await fetch(`${API_URL}/settings`, {
+    method: "PUT",
+    headers: getHeaders(),
+    body: JSON.stringify(settings),
+  });
+  if (!res.ok) await parseError(res);
+  return await res.json();
+};
+
+// ==========================
 // Message operations
 // ==========================
 
