@@ -17,6 +17,8 @@ const attachmentSchema = new mongoose.Schema(
     // Extracted text / analysis summary kept server-side for context reuse
     excerpt: { type: String, default: "" },
     error: { type: String, default: "" },
+    // FastAPI Data Analyzer dataset id (CSV/XLSX) for follow-up analysis
+    datasetId: { type: String, default: "" },
   },
   { _id: false }
 );

@@ -5,7 +5,10 @@ import path from "path";
 import Chat from "../models/Chat.js";
 import { GEMINI_TEXT_MODEL } from "../config/geminiModel.js";
 import {
-  buildContents,
+  CHAT_FILES_DIR,
+  MAX_IMAGE_INLINE_BYTES,
+} from "./chatAttachment.controller.js";
+import {
   buildSystemInstruction,
   describeGeminiError,
   streamChatReply,
@@ -246,16 +249,19 @@ export const deleteChat = async (req, res) => {
     const chat = await Chat.findOneAndDelete({ _id: req.params.id, user: req.user.id });
     if (!chat) return notFound(res);
 
-    // Best-effort cleanup of this chat's stored attachments
+    // Best-effort cleanup of this chat's stored attachments (private dir)
+    const names = new Set();
     for (const m of chat.messages) {
-      for (const a of m.attachments || []) {
-        try {
-          const name = path.basename(String(a.url || ""));
-          const file = path.join("uploads", "chat", name);
-          if (fs.existsSync(file)) fs.unlinkSync(file);
-        } catch {
-          /* ignore */
-        }
+      for (const a of m.attachments || []) names.add(path.basename(String(a.url || "")));
+    }
+    for (const s of chat.metadata?.staged || []) names.add(String(s.name));
+    for (const n of names) {
+      if (!/^[\w.\-]+$/.test(n)) continue;
+      try {
+        const file = path.join(CHAT_FILES_DIR, n);
+        if (fs.existsSync(file)) fs.unlinkSync(file);
+      } catch {
+        /* ignore */
       }
     }
 
@@ -280,6 +286,59 @@ const validateNewMessage = (chat, text) => {
 };
 
 /**
+ * Build Gemini contents including attachment context:
+ *  - text files/PDFs/XLSX summaries are appended as labeled text sections
+ *  - images are inlined as base64 parts (verified capability)
+ * Replaces buildContents for the generation path.
+ */
+const buildContentsWithAttachments = async (messages, limit = CONTEXT_MESSAGE_LIMIT) => {
+  const recent = messages
+    .filter(
+      (m) =>
+        (m.text || "").trim() ||
+        (m.attachments || []).some((a) => a.status === "ready")
+    )
+    .slice(-limit);
+
+  const contents = [];
+  for (const m of recent) {
+    const role = m.role === "assistant" ? "model" : "user";
+    const parts = [];
+    let note = "";
+
+    for (const a of m.attachments || []) {
+      if (a.status !== "ready") continue;
+      const name = path.basename(String(a.url || ""));
+      if ((a.mimetype || "").startsWith("image/")) {
+        try {
+          const file = path.join(CHAT_FILES_DIR, name);
+          const st = fs.statSync(file);
+          if (st.size <= MAX_IMAGE_INLINE_BYTES) {
+            parts.push({
+              inlineData: {
+                mimeType: a.mimetype,
+                data: fs.readFileSync(file).toString("base64"),
+              },
+            });
+          } else {
+            note += `\n[Image "${a.filename}" is too large to include inline.]`;
+          }
+        } catch {
+          note += `\n[Image "${a.filename}" is unavailable.]`;
+        }
+      } else if (a.excerpt) {
+        note += `\n\n--- Attached file: ${a.filename} ---\n${a.excerpt}`;
+      }
+    }
+
+    const text = ((m.text || "") + note).trim() || "(see attached files)";
+    parts.push({ text });
+    contents.push({ role, parts });
+  }
+  return contents;
+};
+
+/**
  * Runs the model and writes NDJSON to the response when streaming.
  * Protocol:
  *   {"type":"meta","messageId":"..."}
@@ -290,8 +349,9 @@ const validateNewMessage = (chat, text) => {
  */
 const runGeneration = async (req, res, chat, { stream, style, temperature }) => {
   // History for the model: stored messages (placeholders with empty text are
-  // excluded automatically), real user/model roles, last N turns.
-  const contents = buildContents(chat.messages, CONTEXT_MESSAGE_LIMIT);
+  // excluded automatically), real user/model roles, attachment excerpts and
+  // inlined images, last N turns.
+  const contents = await buildContentsWithAttachments(chat.messages, CONTEXT_MESSAGE_LIMIT);
   const systemInstruction = buildSystemInstruction(style);
 
   const assistantMsg = chat.messages[chat.messages.length - 1];
@@ -403,6 +463,41 @@ export const sendMessage = async (req, res) => {
       return badRequest(res, invalid);
     }
 
+    // ---- staged attachments: resolve names against server-side records ----
+    const requested = Array.isArray(req.body?.attachments)
+      ? [...new Set(req.body.attachments.slice(0, 10).map((x) => path.basename(String(x))))]
+      : [];
+    const stagedList = Array.isArray(chat.metadata?.staged) ? chat.metadata.staged : [];
+    const messageAttachments = [];
+    for (const name of requested) {
+      const rec = stagedList.find((s) => s.name === name);
+      const reject = (msg) => {
+        if (stream) {
+          res.set("Content-Type", "application/x-ndjson; charset=utf-8");
+          return res.end(JSON.stringify({ type: "error", message: msg }) + "\n");
+        }
+        return badRequest(res, msg);
+      };
+      if (!rec) {
+        return reject("One of the attachments is no longer available for this chat. Please re-upload it.");
+      }
+      if (rec.status !== "ready") {
+        return reject(
+          `Attachment "${rec.filename}" could not be processed: ${rec.error || "unknown error"} Remove it and try again.`
+        );
+      }
+      messageAttachments.push({
+        filename: rec.filename,
+        mimetype: rec.mimetype,
+        size: rec.size,
+        url: `/api/chat/${chat._id}/files/${name}`,
+        status: "ready",
+        excerpt: rec.excerpt || "",
+        error: "",
+        datasetId: rec.datasetId || "",
+      });
+    }
+
     ensureMsgIds(chat);
 
     const now = new Date();
@@ -410,11 +505,20 @@ export const sendMessage = async (req, res) => {
       msgId: randomUUID(),
       role: "user",
       text: message.trim(),
-      attachments: [],
+      attachments: messageAttachments,
       status: "complete",
       createdAt: now,
       updatedAt: now,
     });
+
+    // Sent attachments move from "staged" into the message itself
+    if (requested.length) {
+      chat.metadata = {
+        ...(chat.metadata || {}),
+        staged: stagedList.filter((s) => !requested.includes(s.name)),
+      };
+      chat.markModified("metadata");
+    }
 
     // Auto-title from the first message (existing behaviour)
     if (chat.title === "New Chat") {

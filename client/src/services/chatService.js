@@ -173,3 +173,48 @@ export const setFeedback = async (chatId, msgId, value) => {
   if (!res.ok) await parseError(res);
   return await res.json();
 };
+
+// ==========================
+// Attachments
+// ==========================
+
+/**
+ * Upload a file to a chat. Uses XHR (not fetch) so we can report real
+ * upload progress. Resolves with { attachment } — attachment.status may be
+ * "failed" (processing could not complete) with a human-readable error.
+ */
+export const uploadAttachment = (chatId, file, onProgress) =>
+  new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `${API_URL}/${chatId}/attachments`);
+    xhr.setRequestHeader("Authorization", `Bearer ${getToken()}`);
+
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) onProgress?.(Math.round((e.loaded / e.total) * 100));
+    };
+    xhr.onload = () => {
+      let data = null;
+      try {
+        data = JSON.parse(xhr.responseText);
+      } catch {
+        /* non-JSON body */
+      }
+      if (xhr.status >= 200 && xhr.status < 300 && data?.success) resolve(data);
+      else reject(new Error(data?.message || `Upload failed (${xhr.status}).`));
+    };
+    xhr.onerror = () => reject(new Error("Network error during upload."));
+    xhr.onabort = () => reject(new Error("Upload cancelled."));
+
+    const form = new FormData();
+    form.append("file", file, file.name);
+    xhr.send(form);
+  });
+
+// Attachment URLs are stored relative ("/api/chat/...") — prefix API origin.
+const API_ORIGIN = BASE_URL.replace(/\/api\/?$/, "");
+
+export const resolveAttachmentSrc = (url) => {
+  if (!url) return "";
+  if (/^https?:\/\//i.test(url)) return url;
+  return `${API_ORIGIN}${url.startsWith("/") ? "" : "/"}${url}`;
+};

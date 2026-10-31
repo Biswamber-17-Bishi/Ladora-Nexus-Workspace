@@ -3,6 +3,7 @@ import {
   Bot,
   Check,
   Copy,
+  Paperclip,
   Pencil,
   RefreshCw,
   ThumbsDown,
@@ -12,6 +13,8 @@ import {
 
 import MarkdownContent from "./MarkdownContent";
 import Button from "../ui/Button";
+import { resolveAttachmentSrc } from "../../services/chatService";
+import { formatBytes } from "../../utils/format";
 
 const iconBtn =
   "rounded-md p-1.5 text-faint transition-all hover:bg-surface-2 hover:text-ink opacity-50 group-hover:opacity-100 focus:opacity-100";
@@ -75,6 +78,51 @@ export default function MessageBubble({
     }
   };
 
+  const renderAttachments = (atts) => {
+    if (!atts?.length) return null;
+    return (
+      <div className="mb-2 flex flex-wrap gap-2">
+        {atts.map((a, i) => {
+          const src = resolveAttachmentSrc(a.url);
+          const isImg = (a.mimetype || "").startsWith("image/");
+          if (isImg && a.status !== "failed") {
+            return (
+              <a
+                key={i}
+                href={src}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={a.filename}
+                className="block"
+              >
+                <img
+                  src={src}
+                  alt={a.filename}
+                  loading="lazy"
+                  className="h-20 w-20 rounded-lg border border-line object-cover transition-opacity hover:opacity-80"
+                />
+              </a>
+            );
+          }
+          return (
+            <a
+              key={i}
+              href={src}
+              target="_blank"
+              rel="noopener noreferrer"
+              title={a.filename}
+              className="flex max-w-[14rem] items-center gap-2 rounded-lg border border-line bg-bg-deep/60 px-2.5 py-1.5 text-xs transition-colors hover:border-accent/40"
+            >
+              <Paperclip size={12} className="shrink-0 text-cyan" />
+              <span className="truncate text-ink">{a.filename}</span>
+              <span className="shrink-0 text-faint">{formatBytes(a.size)}</span>
+            </a>
+          );
+        })}
+      </div>
+    );
+  };
+
   // ---------- user message ----------
   if (isUser) {
     return (
@@ -108,6 +156,7 @@ export default function MessageBubble({
         ) : (
           <>
             <div className="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md border border-line bg-surface-2 px-4 py-2.5 text-[15px] leading-7 text-ink">
+              {renderAttachments(message.attachments)}
               {message.text}
             </div>
             {!isLocal && (
@@ -150,6 +199,7 @@ export default function MessageBubble({
           </>
         ) : (
           <>
+            {renderAttachments(message.attachments)}
             {message.text ? (
               <MarkdownContent text={message.text} />
             ) : failed || stopped ? null : (

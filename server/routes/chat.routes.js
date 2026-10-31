@@ -16,6 +16,12 @@ import {
   deleteMessage,
   setFeedback,
 } from "../controllers/chat.controller.js";
+import {
+  requireOwnChat,
+  uploadAttachment,
+  serveAttachment,
+} from "../controllers/chatAttachment.controller.js";
+import { uploadChatFile } from "../middleware/chatAttachment.middleware.js";
 
 const router = express.Router();
 
@@ -56,6 +62,17 @@ router.post("/:id/branch", writeLimit, branchChat);
  * Delete chat (also cleans up stored attachments)
  */
 router.delete("/:id", writeLimit, deleteChat);
+
+/**
+ * Upload an attachment (multipart field "file", max 10 MB).
+ * Ownership is checked BEFORE multer writes anything to disk.
+ */
+router.post("/:id/attachments", rateLimit(60, 3_600_000, "chat:attach"), requireOwnChat, uploadChatFile, uploadAttachment);
+
+/**
+ * Authenticated attachment download (never publicly exposed)
+ */
+router.get("/:id/files/:name", readLimit, requireOwnChat, serveAttachment);
 
 /**
  * Send message  (?stream=1 -> NDJSON streaming, otherwise classic JSON)

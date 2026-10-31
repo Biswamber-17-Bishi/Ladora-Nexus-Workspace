@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { SendHorizonal, Square } from "lucide-react";
+import { Paperclip, SendHorizonal, Square } from "lucide-react";
 
 const STYLE_OPTIONS = [
   { value: "standard", label: "Standard" },
@@ -8,11 +8,16 @@ const STYLE_OPTIONS = [
   { value: "friendly", label: "Friendly" },
 ];
 
+// Mirrors the server-side allow-list (chatAttachment.middleware.js)
+export const ATTACH_ACCEPT =
+  ".pdf,.txt,.md,.markdown,.log,.csv,.xlsx,.png,.jpg,.jpeg,.webp";
+
 export default function Composer({
   value,
   onChange,
   onSend,
   onStop,
+  onFiles,
   streaming,
   disabled = false,
   style = "standard",
@@ -20,6 +25,7 @@ export default function Composer({
   inputRef,
 }) {
   const taRef = useRef(null);
+  const fileRef = useRef(null);
 
   // Keep the textarea auto-growing with the content (max ~220px, then scroll)
   useEffect(() => {
@@ -62,6 +68,27 @@ export default function Composer({
 
           <div className="flex items-center justify-between gap-2 px-3 pb-2.5 pt-1">
             <div className="flex items-center gap-2 min-w-0">
+              <button
+                type="button"
+                title="Attach files (PDF, TXT, CSV, XLSX, images — max 10 MB)"
+                aria-label="Attach files"
+                onClick={() => fileRef.current?.click()}
+                disabled={disabled}
+                className="rounded-lg p-1.5 text-faint transition-colors hover:bg-surface-2 hover:text-ink disabled:opacity-50"
+              >
+                <Paperclip size={16} />
+              </button>
+              <input
+                ref={fileRef}
+                type="file"
+                multiple
+                accept={ATTACH_ACCEPT}
+                className="hidden"
+                onChange={(e) => {
+                  if (e.target.files?.length) onFiles?.(e.target.files);
+                  e.target.value = ""; // allow re-selecting the same file
+                }}
+              />
               <select
                 value={style}
                 onChange={(e) => onStyleChange?.(e.target.value)}

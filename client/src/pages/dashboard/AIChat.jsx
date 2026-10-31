@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
-import { Archive, GitBranch, PanelLeft, Pin } from "lucide-react";
+import { Archive, GitBranch, PanelLeft, Paperclip, Pin, Upload, X } from "lucide-react";
 
 import {
   branchChat,
@@ -14,11 +14,18 @@ import {
   sendMessageStream,
   setFeedback,
   updateChat,
+  uploadAttachment,
 } from "../../services/chatService";
 
 import ChatSidebar from "../../components/chat/ChatSidebar";
 import MessageList from "../../components/chat/MessageList";
 import Composer from "../../components/chat/Composer";
+import { formatBytes } from "../../utils/format";
+
+// Client-side mirror of the server attachment allow-list
+const ATTACH_EXTS = [".pdf", ".txt", ".md", ".markdown", ".log", ".csv", ".xlsx", ".png", ".jpg", ".jpeg", ".webp"];
+const MAX_ATTACH_BYTES = 10 * 1024 * 1024;
+const MAX_PENDING_FILES = 10;
 
 /**
  * AI Chat 2.0 — conversational workspace orchestrator.
@@ -39,6 +46,8 @@ export default function AIChat() {
   const [streaming, setStreaming] = useState(false);
   const [liveText, setLiveText] = useState("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [pendingFiles, setPendingFiles] = useState([]);
+  const [dragActive, setDragActive] = useState(false);
 
   const abortRef = useRef(null);
   const liveTextRef = useRef("");
@@ -162,6 +171,7 @@ export default function AIChat() {
   const selectChat = async (id) => {
     try {
       const data = await getChat(id);
+      clearPending();
       setActiveChat(data.chat);
       setMessages(data.chat.messages || []);
       setSidebarOpen(false);
@@ -175,6 +185,7 @@ export default function AIChat() {
     if (streaming) stopGeneration();
     try {
       const data = await createChat(temporary);
+      clearPending();
       setActiveChat(data.chat);
       setMessages([]);
       setInput("");
@@ -234,6 +245,7 @@ export default function AIChat() {
     try {
       await deleteChat(id);
       if (activeChatRef.current?._id === id) {
+        clearPending();
         setActiveChat(null);
         setMessages([]);
       }
@@ -245,11 +257,131 @@ export default function AIChat() {
   };
 
   // ==========================
+  // File attachments
+  // ==========================
+  const clearPending = () => {
+    for (const f of pendingFiles) {
+      if (f.previewUrl) URL.revokeObjectURL(f.previewUrl);
+    }
+    setPendingFiles([]);
+  };
+
+  const removePending = (localId) => {
+    const target = pendingFiles.find((x) => x.id === localId);
+    if (target?.previewUrl) URL.revokeObjectURL(target.previewUrl);
+    setPendingFiles((prev) => prev.filter((x) => x.id !== localId));
+  };
+
+  const handleFiles = async (fileList) => {
+    const files = Array.from(fileList || []);
+    if (!files.length) return;
+    const room = MAX_PENDING_FILES - pendingFiles.length;
+    if (room <= 0) {
+      toast.error(`Attachment limit reached (${MAX_PENDING_FILES} files).`);
+      return;
+    }
+
+    // Validate before any network traffic
+    const valid = [];
+    for (const f of files.slice(0, room)) {
+      const ext = (f.name.match(/\.[^.]+$/) || [""])[0].toLowerCase();
+      if (ext === ".docx" || ext === ".doc") {
+        toast.error("DOCX is not supported yet — upload PDF, TXT, CSV, XLSX or an image instead.");
+        continue;
+      }
+      if (!ATTACH_EXTS.includes(ext)) {
+        toast.error(
+          `"${f.name}" has an unsupported type. Allowed: PDF, TXT, MD, CSV, XLSX, PNG, JPG, WEBP.`
+        );
+        continue;
+      }
+      if (f.size === 0) {
+        toast.error(`"${f.name}" is empty.`);
+        continue;
+      }
+      if (f.size > MAX_ATTACH_BYTES) {
+        toast.error(`"${f.name}" is too large (max 10 MB).`);
+        continue;
+      }
+      valid.push(f);
+    }
+    if (!valid.length) return;
+
+    try {
+      let chat = activeChatRef.current;
+      if (!chat?._id) {
+        chat = (await createChat(false)).chat;
+        setActiveChat(chat);
+        activeChatRef.current = chat;
+        reloadChats();
+      }
+      const chatId = chat._id;
+
+      for (const f of valid) {
+        const localId = `up-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+        const previewUrl = (f.type || "").startsWith("image/") ? URL.createObjectURL(f) : null;
+        setPendingFiles((prev) => [
+          ...prev,
+          {
+            id: localId,
+            filename: f.name,
+            size: f.size,
+            mimetype: f.type,
+            previewUrl,
+            progress: 0,
+            status: "uploading",
+            error: "",
+            serverId: null,
+          },
+        ]);
+
+        uploadAttachment(chatId, f, (p) =>
+          setPendingFiles((prev) => prev.map((x) => (x.id === localId ? { ...x, progress: p } : x)))
+        )
+          .then(({ attachment }) => {
+            setPendingFiles((prev) =>
+              prev.map((x) =>
+                x.id === localId
+                  ? {
+                      ...x,
+                      status: attachment.status,
+                      error: attachment.error || "",
+                      serverId: attachment.id,
+                      filename: attachment.filename,
+                      mimetype: attachment.mimetype || x.mimetype,
+                      size: attachment.size ?? x.size,
+                      progress: 100,
+                    }
+                  : x
+              )
+            );
+            if (attachment.status === "failed") {
+              toast.error(`${attachment.filename}: ${attachment.error || "processing failed"}`);
+            }
+          })
+          .catch((e) => {
+            setPendingFiles((prev) =>
+              prev.map((x) => (x.id === localId ? { ...x, status: "failed", error: e.message } : x))
+            );
+            toast.error(e.message);
+          });
+      }
+    } catch (e) {
+      toast.error(e.message || "Failed to start upload.");
+    }
+  };
+
+  // ==========================
   // Message flows
   // ==========================
   const handleSend = async () => {
     const text = input.trim();
     if (!text || streaming) return;
+    if (pendingFiles.some((f) => f.status === "uploading")) {
+      toast.error("Wait for the uploads to finish.");
+      return;
+    }
+    const ready = pendingFiles.filter((f) => f.status === "ready" && f.serverId);
     setInput("");
 
     try {
@@ -275,9 +407,17 @@ export default function AIChat() {
       ]);
 
       const { error } = await runStream((onDelta, signal) =>
-        sendMessageStream(chat._id, { message: text, style }, onDelta, signal)
+        sendMessageStream(
+          chat._id,
+          { message: text, style, attachments: ready.map((f) => f.serverId) },
+          onDelta,
+          signal
+        )
       );
-      if (!error) reloadChats();
+      if (!error) {
+        clearPending();
+        reloadChats();
+      }
     } catch (e) {
       toast.error(e.message || "Failed to send message.");
     }
@@ -429,7 +569,23 @@ export default function AIChat() {
       )}
 
       {/* Conversation pane */}
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div
+        className="relative flex min-w-0 flex-1 flex-col"
+        onDragOver={(e) => {
+          if (Array.from(e.dataTransfer?.types || []).includes("Files")) {
+            e.preventDefault();
+            setDragActive(true);
+          }
+        }}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget)) setDragActive(false);
+        }}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDragActive(false);
+          if (e.dataTransfer?.files?.length) handleFiles(e.dataTransfer.files);
+        }}
+      >
         <header className="flex h-12 shrink-0 items-center gap-2 border-b border-line px-3">
           <button
             type="button"
@@ -489,6 +645,14 @@ export default function AIChat() {
           )}
         </header>
 
+        {dragActive && (
+          <div className="pointer-events-none absolute inset-x-3 top-14 bottom-3 z-20 flex items-center justify-center rounded-2xl border-2 border-dashed border-accent bg-accent/10 backdrop-blur-[1px]">
+            <span className="flex items-center gap-2 rounded-lg border border-accent/40 bg-bg-deep px-4 py-2 text-sm font-semibold text-ink shadow-card">
+              <Upload size={16} className="text-accent" /> Drop files to attach
+            </span>
+          </div>
+        )}
+
         <MessageList
           messages={messages}
           streaming={streaming}
@@ -500,17 +664,82 @@ export default function AIChat() {
           onFeedback={handleFeedback}
         />
 
+        {pendingFiles.length > 0 && (
+          <div className="flex flex-wrap gap-2 border-t border-line bg-bg-deep px-4 py-2.5">
+            {pendingFiles.map((f) => (
+              <PendingFileChip key={f.id} file={f} onRemove={() => removePending(f.id)} />
+            ))}
+          </div>
+        )}
+
         <Composer
           value={input}
           onChange={setInput}
           onSend={handleSend}
           onStop={stopGeneration}
+          onFiles={handleFiles}
           streaming={streaming}
           style={style}
           onStyleChange={setStyle}
           inputRef={composerRef}
         />
       </div>
+    </div>
+  );
+}
+
+/** Staged upload chip: preview + progress / size / error + remove. */
+function PendingFileChip({ file, onRemove }) {
+  const failed = file.status === "failed";
+  const uploading = file.status === "uploading";
+
+  return (
+    <div
+      className={`flex items-center gap-2 rounded-lg border px-2 py-1.5 text-xs transition-colors ${
+        failed ? "border-red-500/40 bg-red-500/10" : "border-line bg-surface-1"
+      }`}
+      title={failed ? file.error : file.filename}
+    >
+      {file.previewUrl ? (
+        <img
+          src={file.previewUrl}
+          alt=""
+          className="h-9 w-9 shrink-0 rounded border border-line object-cover"
+        />
+      ) : (
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded border border-line bg-bg-deep text-cyan">
+          <Paperclip size={14} />
+        </span>
+      )}
+
+      <div className="min-w-0">
+        <p className="max-w-[9rem] truncate font-medium text-ink">{file.filename}</p>
+        {uploading ? (
+          <div className="mt-1 flex items-center gap-1.5">
+            <span className="h-1 w-16 overflow-hidden rounded-full bg-line">
+              <span
+                className="block h-full rounded-full bg-accent transition-all"
+                style={{ width: `${file.progress}%` }}
+              />
+            </span>
+            <span className="text-faint">{file.progress}%</span>
+          </div>
+        ) : failed ? (
+          <p className="max-w-[11rem] truncate text-red-400">{file.error || "Failed"}</p>
+        ) : (
+          <p className="text-faint">{formatBytes(file.size)}</p>
+        )}
+      </div>
+
+      <button
+        type="button"
+        title="Remove attachment"
+        aria-label="Remove attachment"
+        onClick={onRemove}
+        className="shrink-0 rounded p-1 text-faint transition-colors hover:bg-line hover:text-ink"
+      >
+        <X size={12} />
+      </button>
     </div>
   );
 }
