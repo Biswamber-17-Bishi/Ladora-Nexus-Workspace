@@ -170,19 +170,17 @@ export const safeCalculate = (expression) => {
 // Data Analyzer probe + dataset tool (real FastAPI integration)
 // =========================================================================
 
-let probeCache = { at: 0, reachable: false };
-
+// NOTE: deliberately NOT cached. The status endpoint (/tools/status) must
+// reflect reality promptly; a stale "available" right after the service
+// goes down would be dishonest. The probe is a single cheap 2s-timeout
+// GET to /health, invoked only when the tools popover is opened.
 export const probeDataAnalyzer = async () => {
-  if (Date.now() - probeCache.at < 30_000) return probeCache.reachable;
-  let reachable = false;
   try {
     const r = await fetch(`${DATA_ANALYZER_URL}/health`, { signal: AbortSignal.timeout(2000) });
-    reachable = r.ok;
+    return r.ok;
   } catch {
-    reachable = false;
+    return false;
   }
-  probeCache = { at: Date.now(), reachable };
-  return reachable;
 };
 
 // =========================================================================
