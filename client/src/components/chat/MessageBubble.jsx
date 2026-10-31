@@ -1,20 +1,33 @@
-import { useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   Bot,
   Check,
   Copy,
+  Pause,
   Paperclip,
   Pencil,
+  Play,
   RefreshCw,
   ThumbsDown,
   ThumbsUp,
   Trash2,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 
 import MarkdownContent from "./MarkdownContent";
 import Button from "../ui/Button";
 import { resolveAttachmentSrc } from "../../services/chatService";
 import { formatBytes } from "../../utils/format";
+import {
+  getTTSSnapshot,
+  pauseTTS,
+  resumeTTS,
+  speakText,
+  stopTTS,
+  subscribeTTS,
+  ttsSupported,
+} from "./speech";
 
 const iconBtn =
   "rounded-md p-1.5 text-faint transition-all hover:bg-surface-2 hover:text-ink opacity-50 group-hover:opacity-100 focus:opacity-100";
@@ -45,6 +58,21 @@ export default function MessageBubble({
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(message.text || "");
   const [copied, setCopied] = useState(false);
+
+  // Read-aloud state shared across bubbles (single speaker at a time)
+  const tts = useSyncExternalStore(subscribeTTS, getTTSSnapshot);
+  const ttsRef = useRef(tts);
+  useEffect(() => {
+    ttsRef.current = tts;
+  });
+  // If this message is unmounted while speaking (chat switch / delete), stop.
+  useEffect(
+    () => () => {
+      if (ttsRef.current.source === message.msgId) stopTTS();
+    },
+    [message.msgId]
+  );
+  const speaking = tts.source === message.msgId && tts.state !== "idle";
 
   const isUser = message.role === "user";
   const failed = !streaming && message.status === "failed";
@@ -235,6 +263,30 @@ export default function MessageBubble({
             <ActionButton label={copied ? "Copied" : "Copy response"} onClick={copyText}>
               {copied ? <Check size={14} /> : <Copy size={14} />}
             </ActionButton>
+            {ttsSupported() &&
+              (speaking ? (
+                <>
+                  <ActionButton
+                    label={tts.state === "paused" ? "Resume reading" : "Pause reading"}
+                    active
+                    onClick={() =>
+                      tts.state === "paused" ? resumeTTS() : pauseTTS()
+                    }
+                  >
+                    {tts.state === "paused" ? <Play size={14} /> : <Pause size={14} />}
+                  </ActionButton>
+                  <ActionButton label="Stop reading" danger onClick={stopTTS}>
+                    <VolumeX size={14} />
+                  </ActionButton>
+                </>
+              ) : (
+                <ActionButton
+                  label="Read aloud"
+                  onClick={() => speakText(message.text, message.msgId)}
+                >
+                  <Volume2 size={14} />
+                </ActionButton>
+              ))}
             <ActionButton
               label="Good response"
               active={message.feedback === "up"}

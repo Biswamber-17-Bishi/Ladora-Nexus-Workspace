@@ -1,5 +1,7 @@
 import { useEffect, useRef } from "react";
-import { Paperclip, SendHorizonal, Square } from "lucide-react";
+import { Mic, Paperclip, SendHorizonal, Square } from "lucide-react";
+
+import useDictation from "./useDictation";
 
 const STYLE_OPTIONS = [
   { value: "standard", label: "Standard" },
@@ -26,6 +28,13 @@ export default function Composer({
 }) {
   const taRef = useRef(null);
   const fileRef = useRef(null);
+
+  // Push-to-talk dictation: recognized speech is appended to the text that
+  // was in the box when recording started, so it can be reviewed before sending.
+  const dictation = useDictation({
+    getValue: () => value,
+    onTranscript: (text) => onChange(text),
+  });
 
   // Keep the textarea auto-growing with the content (max ~220px, then scroll)
   useEffect(() => {
@@ -66,6 +75,41 @@ export default function Composer({
             className="max-h-[220px] w-full resize-none bg-transparent px-4 pt-3.5 text-[15px] leading-6 text-ink outline-none placeholder:text-faint disabled:opacity-60"
           />
 
+          {(dictation.listening || dictation.error) && (
+            <div className="flex items-center gap-3 px-4 pb-1 pt-0.5">
+              {dictation.listening ? (
+                <>
+                  <button
+                    type="button"
+                    title="Stop dictation"
+                    aria-label="Stop dictation"
+                    onClick={dictation.stop}
+                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-red-500/40 bg-red-500/10 text-red-400 transition-colors hover:bg-red-500/20"
+                  >
+                    <Square size={10} fill="currentColor" />
+                  </button>
+                  <div className="flex h-5 items-center gap-[2px]" aria-hidden="true">
+                    {dictation.levels.map((lvl, i) => (
+                      <span
+                        key={i}
+                        className="w-[3px] rounded-full bg-red-400/80 transition-all duration-75"
+                        style={{ height: `${Math.max(10, lvl * 100)}%` }}
+                      />
+                    ))}
+                  </div>
+                  <span className="shrink-0 text-[11px] font-medium text-red-400">
+                    Listening…
+                  </span>
+                  <span className="hidden truncate text-[11px] text-faint md:block">
+                    Review the transcript below, then send
+                  </span>
+                </>
+              ) : (
+                <span className="text-[11px] text-red-400">{dictation.error}</span>
+              )}
+            </div>
+          )}
+
           <div className="flex items-center justify-between gap-2 px-3 pb-2.5 pt-1">
             <div className="flex items-center gap-2 min-w-0">
               <button
@@ -89,6 +133,26 @@ export default function Composer({
                   e.target.value = ""; // allow re-selecting the same file
                 }}
               />
+              <button
+                type="button"
+                title={
+                  dictation.listening
+                    ? "Stop dictation"
+                    : dictation.supported
+                      ? "Dictate message (browser speech input)"
+                      : "Speech input isn't supported in this browser — try Chrome or Edge"
+                }
+                aria-label={dictation.listening ? "Stop dictation" : "Dictate message"}
+                onClick={dictation.toggle}
+                disabled={disabled || !dictation.supported}
+                className={`rounded-lg p-1.5 transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                  dictation.listening
+                    ? "bg-red-500/15 text-red-400 animate-pulse"
+                    : "text-faint hover:bg-surface-2 hover:text-ink"
+                }`}
+              >
+                <Mic size={16} />
+              </button>
               <select
                 value={style}
                 onChange={(e) => onStyleChange?.(e.target.value)}
