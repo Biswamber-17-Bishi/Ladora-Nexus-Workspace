@@ -13,6 +13,12 @@ const STYLE_OPTIONS = [
 
 const MAX_INSTRUCTIONS = 1000;
 
+const Kbd = ({ children }) => (
+  <span className="rounded border border-line bg-surface-2 px-1 py-0.5 font-mono text-[10px] text-muted">
+    {children}
+  </span>
+);
+
 /**
  * Personalization modal: default response style + custom instructions.
  * Saved server-side per user (separate ChatSettings collection) and applied
@@ -153,6 +159,24 @@ export default function SettingsModal({ open, onClose, onSaved }) {
         )}
 
         {settings && error && <p className="mt-3 text-xs text-red-400">{error}</p>}
+
+        <div className="mt-4 border-t border-line pt-3">
+          <h3 className="mb-2 text-xs font-semibold text-muted">Keyboard shortcuts</h3>
+          <ul className="space-y-1.5 text-[11.5px] text-faint">
+            <li>
+              <Kbd>Ctrl</Kbd> + <Kbd>K</Kbd> — focus chat search
+            </li>
+            <li>
+              <Kbd>Ctrl</Kbd> + <Kbd>N</Kbd> — new chat
+            </li>
+            <li>
+              <Kbd>Esc</Kbd> — stop generating (or close the sidebar)
+            </li>
+            <li>
+              <Kbd>Enter</Kbd> — send · <Kbd>Shift</Kbd> + <Kbd>Enter</Kbd> — new line
+            </li>
+          </ul>
+        </div>
 
         <div className="mt-5 flex items-center justify-end gap-2">
           <Button size="sm" variant="secondary" plain onClick={onClose}>
