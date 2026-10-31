@@ -39,7 +39,7 @@ Notes on non-causes: no `vite.svg`, no webmanifest, no second `index.html`, no H
   rounded tile, white L/N stems, blue `#3B82F6` diagonal. Geometry identical to
   `components/brand/LogoMark.jsx` (verified line-by-line). No Vite icon, no AI/robot/brain glyph.
 - Referenced as `/favicon.svg?v=2` (any SVG-capable browser; PNG fallback not required — see §6).
-- Original logo PNG preserved untouched at `src/assets/branding/ladora-nexus-logo.png`.
+- Original logo PNG (1.2 MB) was preserved at this point; later removed as unused — the SVG monogram + `favicon.svg` are the live branding.
 - Production `dist/index.html` verified to contain the new link, `theme-color`, and title.
 
 ## 4. UI consistency fixes completed
@@ -73,8 +73,8 @@ VoiceAssistant.
 sm:text-4xl`; resume/PDF/module panels to `rounded-card border border-line bg-surface-1`.
 
 **States** — NotFound route + page; `EmptyState` wired into PDF sidebar and translator history;
-`ErrorState` retained as the kit's error primitive (page-level errors are currently delivered
-via toasts). Loading states preserved (Button `loading` spinner + module "Loading..." text).
+`ErrorState` was retained at this point as the kit's error primitive (page-level errors are currently delivered
+via toasts); later removed as an unused duplicate of `EmptyState`. Loading states preserved (Button `loading` spinner + module "Loading..." text).
 
 **Dead-file removal** (5 orphan/starter + 1 dead component, all import-verified).
 

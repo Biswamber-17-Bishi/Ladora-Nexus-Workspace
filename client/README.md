@@ -34,6 +34,6 @@ npm run preview # preview the production build
 
 ## Branding
 
-- Favicon: `public/favicon.svg` — flat geometric L + N monogram on the dark
-  app tile. The original logo PNG is preserved in
-  `src/assets/branding/ladora-nexus-logo.png`.
+- Favicon: `public/favicon.svg` - flat geometric L + N monogram on the dark
+  app tile. Branding is the inline `components/brand/LogoMark.jsx` monogram +
+  `favicon.svg`; the old 1.2 MB logo PNG was removed as unused.

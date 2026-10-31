@@ -82,7 +82,7 @@ Audited the entire client, rebuilt the design foundation, landing, auth, dashboa
 - `client/src/components/pdf/{PDFToolbar,SummaryCard}.jsx`
 - `client/src/components/resume/{ResumePreview,ResumeSidebar}.jsx`
 
-> Original asset preserved: `client/src/assets/branding/ladora-nexus-logo.png` (not deleted).
+> Original asset was preserved at this point; later removed as unused — the SVG monogram + `favicon.svg` are the live branding.
 
 ## 5. Checks run
 
