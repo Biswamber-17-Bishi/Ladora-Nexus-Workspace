@@ -1,8 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   generateImage,
+  editImage,
   getHistory,
   deleteImage,
+  resolveImageSrc,
 } from "../../services/imageService";
 import Button from "../../components/ui/Button";
 import { fieldClass, fieldAreaClass } from "../../styles/fieldClasses";
@@ -34,6 +36,14 @@ export default function ImageAIPage() {
   // ADD THESE TWO
   const [previewImage, setPreviewImage] = useState("");
 
+  // Actual file sent to the server for image-to-image
+  const [referenceFile, setReferenceFile] = useState(null);
+
+  // Voice input (Web Speech API)
+  const [isListening, setIsListening] = useState(false);
+  const recognitionRef = useRef(null);
+  const promptBaseRef = useRef("");
+
   const [history, setHistory] = useState([]);
 
   const [error, setError] = useState("");
@@ -49,6 +59,15 @@ export default function ImageAIPage() {
 
   useEffect(() => {
     loadHistory();
+
+    // Stop any active dictation when the page unmounts
+    return () => {
+      try {
+        recognitionRef.current?.stop();
+      } catch {
+        // Already stopped — ignore
+      }
+    };
   }, []);
 
   const handleGenerate = async () => {
@@ -61,11 +80,19 @@ export default function ImageAIPage() {
       setLoading(true);
       setError("");
 
-      const data = await generateImage({
-        prompt,
-        style,
-        aspectRatio,
-      });
+      // Reference image attached => image-to-image; otherwise text-to-image
+      const data = referenceFile
+        ? await editImage({
+            prompt,
+            style,
+            aspectRatio,
+            imageFile: referenceFile,
+          })
+        : await generateImage({
+            prompt,
+            style,
+            aspectRatio,
+          });
 
       setGeneratedImage(data.image);
 
@@ -128,7 +155,102 @@ export default function ImageAIPage() {
 
     if (!file) return;
 
+    setReferenceFile(file);
     setPreviewImage(URL.createObjectURL(file));
+  };
+
+  const removeReferenceImage = () => {
+    if (previewImage) {
+      URL.revokeObjectURL(previewImage);
+    }
+
+    setPreviewImage("");
+    setReferenceFile(null);
+  };
+
+  // ==========================
+  // Voice Input (speak your prompt)
+  // ==========================
+  const startVoiceInput = () => {
+    const SpeechRecognition =
+      window.SpeechRecognition ||
+      window.webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+      setError(
+        "Speech recognition is not supported in this browser. Try Chrome or Edge."
+      );
+      return;
+    }
+
+    // Stop a previous instance first
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.stop();
+      } catch {
+        // Already stopped — ignore
+      }
+    }
+
+    const recognition = new SpeechRecognition();
+
+    recognition.lang = "en-US";
+    recognition.continuous = false;
+    recognition.interimResults = true;
+
+    // Dictation APPENDS to whatever is already typed
+    promptBaseRef.current = prompt.trim() ? `${prompt.trim()} ` : "";
+
+    recognition.onstart = () => {
+      setIsListening(true);
+      setError("");
+    };
+
+    recognition.onresult = (event) => {
+      let transcript = "";
+
+      for (let i = 0; i < event.results.length; i++) {
+        transcript += event.results[i][0].transcript;
+      }
+
+      setPrompt(promptBaseRef.current + transcript.trim());
+    };
+
+    recognition.onerror = (event) => {
+      setIsListening(false);
+
+      if (event.error === "not-allowed") {
+        setError("Microphone permission was denied.");
+        return;
+      }
+
+      if (event.error === "no-speech") {
+        setError("No speech detected. Try again.");
+        return;
+      }
+
+      if (event.error !== "aborted") {
+        setError("Voice recognition failed. Please try again.");
+      }
+    };
+
+    recognition.onend = () => {
+      setIsListening(false);
+      recognitionRef.current = null;
+    };
+
+    recognitionRef.current = recognition;
+    recognition.start();
+  };
+
+  const stopVoiceInput = () => {
+    try {
+      recognitionRef.current?.stop();
+    } catch {
+      // Already stopped — ignore
+    }
+
+    setIsListening(false);
   };
   return (
     <div className="text-ink">
@@ -140,7 +262,8 @@ export default function ImageAIPage() {
         </h1>
 
         <p className="text-muted mb-8">
-          Generate stunning AI images with Pollinations AI.
+          Type or speak your prompt — create text-to-image, or upload a
+          reference for image-to-image, with Pollinations AI.
         </p>
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
 
@@ -151,9 +274,28 @@ export default function ImageAIPage() {
               Create Image
             </h2>
 
-            <label className="block text-sm text-muted mb-2">
-              Prompt
-            </label>
+            <div className="flex items-center justify-between mb-2">
+              <label className="block text-sm text-muted">
+                Prompt
+              </label>
+
+              <button
+                type="button"
+                onClick={isListening ? stopVoiceInput : startVoiceInput}
+                title={
+                  isListening
+                    ? "Stop voice input"
+                    : "Speak your prompt (voice to text)"
+                }
+                className={`px-3 py-1.5 rounded-full text-xs font-medium transition-all ${
+                  isListening
+                    ? "bg-red-500 text-white animate-pulse"
+                    : "bg-surface-2 hover:bg-line text-ink"
+                }`}
+              >
+                {isListening ? "● Listening… Tap to stop" : "🎤 Speak"}
+              </button>
+            </div>
 
             <textarea
               rows={8}
@@ -167,7 +309,7 @@ export default function ImageAIPage() {
               <div className="mt-6">
 
                 <label className="block text-sm text-muted mb-2">
-                  Reference Image (Optional)
+                  Reference Image {referenceFile ? "(image-to-image)" : "(Optional)"}
                 </label>
 
                 <input
@@ -195,9 +337,7 @@ export default function ImageAIPage() {
                       variant="danger"
                       size="sm"
                       fullWidth
-                      onClick={() => {
-                        setPreviewImage("");
-                      }}
+                      onClick={removeReferenceImage}
                       className="mt-3"
                     >
                       Remove Image
@@ -261,7 +401,13 @@ export default function ImageAIPage() {
               disabled={loading}
               className="mt-8"
             >
-              {loading ? "Generating..." : "Generate Image"}
+              {loading
+                ? referenceFile
+                  ? "Creating from Reference…"
+                  : "Generating..."
+                : referenceFile
+                  ? "Create from Reference Image"
+                  : "Generate Image"}
             </Button>
 
             {error && (
@@ -278,10 +424,12 @@ export default function ImageAIPage() {
               <div className="bg-surface-1 border border-line rounded-2xl p-6">
 
                 <img
-                  src={generatedImage.imageUrl}
+                  src={resolveImageSrc(generatedImage.imageUrl)}
                   alt={generatedImage.prompt}
                   className="w-full rounded-xl object-cover cursor-pointer hover:scale-[1.01] transition"
-                  onClick={() => window.open(generatedImage.imageUrl, "_blank")}
+                  onClick={() =>
+                    window.open(resolveImageSrc(generatedImage.imageUrl), "_blank")
+                  }
                 />
 
                 <div className="mt-6 space-y-4">
@@ -326,7 +474,7 @@ export default function ImageAIPage() {
                       plain
                       size="md"
                       onClick={() =>
-                        downloadImage(generatedImage.imageUrl)
+                        downloadImage(resolveImageSrc(generatedImage.imageUrl))
                       }
                     >
                       Download
@@ -396,7 +544,7 @@ export default function ImageAIPage() {
                     >
 
                       <img
-                        src={image.imageUrl}
+                        src={resolveImageSrc(image.imageUrl)}
                         alt={image.prompt}
                         className="w-full h-64 object-cover"
                       />
@@ -437,7 +585,9 @@ export default function ImageAIPage() {
                             plain
                             size="sm"
                             className="flex-1"
-                            onClick={() => downloadImage(image.imageUrl)}
+                            onClick={() =>
+                              downloadImage(resolveImageSrc(image.imageUrl))
+                            }
                           >
                             Download
                           </Button>

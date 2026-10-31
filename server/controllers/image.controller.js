@@ -1,5 +1,6 @@
 import {
   generateImage,
+  editImage,
   getImageHistory,
   deleteImage,
 } from "../services/image.service.js";
@@ -30,6 +31,37 @@ export const generate = async (req, res) => {
     return res.status(500).json({
       success: false,
       message: error.message || "Failed to generate image.",
+    });
+  }
+};
+
+/**
+ * Image-to-Image (edit a reference image)
+ * POST /api/image/edit   (multipart: image, prompt, style, aspectRatio)
+ */
+export const edit = async (req, res) => {
+  try {
+    const { prompt, style, aspectRatio } = req.body;
+
+    const image = await editImage({
+      userId: req.user._id,
+      prompt,
+      style,
+      aspectRatio,
+      file: req.file,
+    });
+
+    return res.status(201).json({
+      success: true,
+      message: "Image created from reference successfully.",
+      image,
+    });
+  } catch (error) {
+    console.error("Edit Image Error:", error);
+
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.message || "Failed to edit image.",
     });
   }
 };

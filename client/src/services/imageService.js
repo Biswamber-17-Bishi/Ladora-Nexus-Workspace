@@ -1,6 +1,21 @@
 const API_BASE_URL =
   import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
+// Origin of the backend (API_BASE_URL without the trailing /api)
+const SERVER_ORIGIN = API_BASE_URL.replace(/\/api\/?$/, "");
+
+/**
+ * Resolve an image source for rendering/downloading.
+ * - Absolute URLs (e.g. image.pollinations.ai) pass through unchanged.
+ * - Server-stored paths (e.g. /uploads/images/...) are prefixed with the
+ *   backend origin so they work on any client host/port.
+ */
+export const resolveImageSrc = (url) => {
+  if (!url) return "";
+  if (/^https?:\/\//i.test(url)) return url;
+  return `${SERVER_ORIGIN}${url.startsWith("/") ? "" : "/"}${url}`;
+};
+
 /**
  * Get JWT Token
  */
@@ -36,6 +51,39 @@ export const generateImage = async ({
 
   if (!response.ok) {
     throw new Error(data.message || "Failed to generate image.");
+  }
+
+  return data;
+};
+
+/**
+ * Image-to-Image (edit a reference image)
+ * multipart/form-data — field name: image
+ */
+export const editImage = async ({
+  prompt,
+  style,
+  aspectRatio,
+  imageFile,
+}) => {
+  const formData = new FormData();
+  formData.append("prompt", prompt);
+  formData.append("style", style);
+  formData.append("aspectRatio", aspectRatio);
+  formData.append("image", imageFile);
+
+  const response = await fetch(`${API_BASE_URL}/image/edit`, {
+    method: "POST",
+    // NOTE: do NOT set Content-Type manually — the browser must add
+    // the multipart boundary for FormData.
+    headers: { Authorization: `Bearer ${getToken()}` },
+    body: formData,
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.message || "Failed to edit image.");
   }
 
   return data;

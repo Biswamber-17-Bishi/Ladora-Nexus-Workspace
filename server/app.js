@@ -115,7 +115,11 @@ app.use((req, res) => {
 // =======================
 app.use((err, req, res, next) => {
   // Multer file-upload errors (bad type, size limit, etc.)
-  if (err.name === "MulterError" || err.message === "Only PDF files are allowed.") {
+  if (
+    err.name === "MulterError" ||
+    err.message === "Only PDF files are allowed." ||
+    err.message === "Only image files are allowed."
+  ) {
     return res.status(400).json({
       success: false,
       message: err.message,
