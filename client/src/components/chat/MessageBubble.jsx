@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 
 import MarkdownContent from "./MarkdownContent";
+import ToolChips from "./ToolChips";
 import Button from "../ui/Button";
 import { resolveAttachmentSrc } from "../../services/chatService";
 import { formatBytes } from "../../utils/format";
@@ -50,6 +51,7 @@ export default function MessageBubble({
   message,
   streaming = false,
   liveText = "",
+  liveToolEvents,
   onEdit,
   onRegenerate,
   onDelete,
@@ -222,11 +224,13 @@ export default function MessageBubble({
       <div className="min-w-0 flex-1">
         {streaming ? (
           <>
+            <ToolChips events={liveToolEvents} />
             <MarkdownContent text={liveText} />
             <span className="mt-1 inline-block h-4 w-2 animate-pulse rounded-sm bg-accent" />
           </>
         ) : (
           <>
+            <ToolChips events={message.toolEvents} />
             {renderAttachments(message.attachments)}
             {message.text ? (
               <MarkdownContent text={message.text} />

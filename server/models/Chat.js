@@ -66,6 +66,12 @@ const messageSchema = new mongoose.Schema(
 
     citations: { type: [citationSchema], default: [] },
 
+    // Tools executed while generating this reply (name + outcome)
+    toolEvents: {
+      type: [new mongoose.Schema({ name: { type: String }, ok: { type: Boolean } }, { _id: false })],
+      default: [],
+    },
+
     feedback: { type: String, enum: ["up", "down"], default: null },
   },
   {

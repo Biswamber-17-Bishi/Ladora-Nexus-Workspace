@@ -22,6 +22,7 @@ import {
   serveAttachment,
 } from "../controllers/chatAttachment.controller.js";
 import { uploadChatFile } from "../middleware/chatAttachment.middleware.js";
+import { getToolsStatus } from "../services/tools.service.js";
 
 const router = express.Router();
 
@@ -32,6 +33,17 @@ router.use(authMiddleware);
 const generationLimit = rateLimit(15, 60_000, "chat:generate"); // 15 generations/min
 const writeLimit = rateLimit(30, 60_000, "chat:write"); // 30 writes/min
 const readLimit = rateLimit(120, 60_000, "chat:read"); // 120 reads/min
+
+/**
+ * Tool availability status (honest capabilities incl. missing-service docs)
+ */
+router.get("/tools/status", readLimit, async (req, res) => {
+  try {
+    return res.json(await getToolsStatus());
+  } catch {
+    return res.status(500).json({ success: false, message: "Failed to read tool status." });
+  }
+});
 
 /**
  * Create new chat (body: { temporary?: boolean })

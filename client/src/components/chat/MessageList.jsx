@@ -3,6 +3,7 @@ import { Sparkles } from "lucide-react";
 
 import MessageBubble from "./MessageBubble";
 import MarkdownContent from "./MarkdownContent";
+import ToolChips from "./ToolChips";
 
 const SUGGESTIONS = [
   {
@@ -67,6 +68,7 @@ export default function MessageList({
   messages,
   streaming,
   liveText,
+  liveToolEvents,
   onSuggest,
   onEdit,
   onRegenerate,
@@ -112,6 +114,7 @@ export default function MessageList({
             message={m}
             streaming={streaming && m.status === "streaming"}
             liveText={liveText}
+            liveToolEvents={liveToolEvents}
             onEdit={onEdit}
             onRegenerate={onRegenerate}
             onDelete={onDelete}
@@ -125,6 +128,7 @@ export default function MessageList({
               <span className="text-[11px] font-bold">LN</span>
             </div>
             <div className="min-w-0 flex-1">
+              <ToolChips events={liveToolEvents} />
               <MarkdownContent text={liveText} />
               <span className="mt-1 inline-block h-4 w-2 animate-pulse rounded-sm bg-accent" />
             </div>

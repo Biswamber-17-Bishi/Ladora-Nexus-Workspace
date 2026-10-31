@@ -14,6 +14,12 @@ import {
   streamChatReply,
   RESPONSE_STYLES,
 } from "../services/gemini.service.js";
+import {
+  buildToolInstruction,
+  executeTool,
+  parseToolEnvelope,
+  toolResultMessage,
+} from "../services/tools.service.js";
 
 // ==========================
 // Limits & validation
@@ -338,6 +344,18 @@ const buildContentsWithAttachments = async (messages, limit = CONTEXT_MESSAGE_LI
   return contents;
 };
 
+/** Dataset ids this chat may query (attached messages + still-staged files). */
+const collectDatasetIds = (chat) => {
+  const ids = new Set();
+  for (const m of chat.messages) {
+    for (const a of m.attachments || []) if (a.datasetId) ids.add(a.datasetId);
+  }
+  for (const s of chat.metadata?.staged || []) if (s.datasetId) ids.add(s.datasetId);
+  return [...ids];
+};
+
+const MAX_TOOL_ROUNDS = 2; // <= 3 model calls per generation, hard-bounded
+
 /**
  * Runs the model and writes NDJSON to the response when streaming.
  * Protocol:
@@ -352,7 +370,31 @@ const runGeneration = async (req, res, chat, { stream, style, temperature }) => 
   // excluded automatically), real user/model roles, attachment excerpts and
   // inlined images, last N turns.
   const contents = await buildContentsWithAttachments(chat.messages, CONTEXT_MESSAGE_LIMIT);
-  const systemInstruction = buildSystemInstruction(style);
+  const datasetIds = collectDatasetIds(chat);
+  const systemInstruction = `${buildSystemInstruction(style)}\n\n${buildToolInstruction({
+    datasetIds,
+  })}`;
+
+  // Tool-loop streaming state (JSON-envelope protocol, see tools.service.js).
+  // Replies that LOOK like an envelope/fence are buffered instead of streamed
+  // so raw JSON never flashes in the UI; ordinary prose streams live.
+  const toolEvents = [];
+  let roundSuppressed = false;
+  let roundUndecided = true;
+  const onDelta = stream
+    ? (delta) => {
+        if (roundUndecided) {
+          const probe = delta.trimStart();
+          if (probe.startsWith("{") || probe.startsWith("``")) {
+            roundSuppressed = true;
+            roundUndecided = false;
+            return;
+          }
+          if (probe.length > 0) roundUndecided = false;
+        }
+        if (!roundSuppressed) writeLine({ type: "delta", text: delta });
+      }
+    : undefined;
 
   const assistantMsg = chat.messages[chat.messages.length - 1];
   if (!assistantMsg || assistantMsg.role !== "assistant" || assistantMsg.text !== "") {
@@ -389,21 +431,62 @@ const runGeneration = async (req, res, chat, { stream, style, temperature }) => 
   }
 
   try {
-    const { text, aborted } = await streamChatReply({
-      contents,
-      systemInstruction,
-      temperature,
-      // Deltas are ONLY for the streaming response shape; the classic JSON
-      // path must stay a single clean payload.
-      onDelta: stream ? (delta) => writeLine({ type: "delta", text: delta }) : undefined,
-      isAborted: () => clientGone,
-    });
+    let finalText = "";
 
-    assistantMsg.text = text.trim();
-    assistantMsg.status = aborted || clientGone ? "stopped" : "complete";
-    if (!assistantMsg.text && assistantMsg.status === "complete") {
-      assistantMsg.status = "failed";
+    for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
+      roundSuppressed = false;
+      roundUndecided = true;
+      const isLastRound = round === MAX_TOOL_ROUNDS;
+
+      const { text, aborted } = await streamChatReply({
+        contents,
+        systemInstruction,
+        temperature,
+        onDelta,
+        isAborted: () => clientGone,
+      });
+
+      const trimmed = text.trim();
+
+      if (aborted || clientGone) {
+        // Client stopped mid-generation: persist the partial (an envelope
+        // round with suppressed deltas is still a valid partial).
+        assistantMsg.text = trimmed;
+        assistantMsg.status = "stopped";
+        assistantMsg.toolEvents = toolEvents;
+        setMetadata(chat);
+        await chat.save().catch(() => {});
+        return;
+      }
+
+      const env = isLastRound ? null : parseToolEnvelope(trimmed);
+
+      if (!env) {
+        // Final answer. If its deltas were buffered (JSON/fence-looking),
+        // flush the whole text as a single delta now.
+        if (stream && roundSuppressed && trimmed) {
+          writeLine({ type: "delta", text: trimmed });
+        }
+        finalText = trimmed;
+        break;
+      }
+
+      // ---- tool round: validate + execute server-side, then feed back ----
+      // Tool events are streamed ONLY in stream mode — writing to a non-
+      // streaming res would corrupt the single JSON payload.
+      if (stream) writeLine({ type: "tool", name: env.name, status: "executing" });
+      const result = await executeTool(env, { datasetIds });
+      toolEvents.push({ name: env.name, ok: result.ok });
+      if (stream) writeLine({ type: "tool", name: env.name, status: "done", ok: result.ok });
+
+      contents.push({ role: "model", parts: [{ text: trimmed }] });
+      contents.push({ role: "user", parts: [{ text: toolResultMessage(env.name, result) }] });
     }
+
+    assistantMsg.text = finalText;
+    assistantMsg.toolEvents = toolEvents;
+    assistantMsg.status = "complete";
+    if (!assistantMsg.text) assistantMsg.status = "failed";
     setMetadata(chat);
     await chat.save();
 
@@ -418,7 +501,7 @@ const runGeneration = async (req, res, chat, { stream, style, temperature }) => 
       return res.end();
     }
 
-    return res.json({ success: true, reply: assistantMsg.text, chat });
+    return res.json({ success: true, reply: assistantMsg.text, chat, toolsUsed: toolEvents });
   } catch (error) {
     console.error("Generate Error:", error);
     const message = describeGeminiError(error);

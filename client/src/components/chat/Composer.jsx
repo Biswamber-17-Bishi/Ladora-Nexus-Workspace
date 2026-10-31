@@ -1,7 +1,8 @@
-import { useEffect, useRef } from "react";
-import { Mic, Paperclip, SendHorizonal, Square } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Mic, Paperclip, SendHorizonal, Square, Wrench } from "lucide-react";
 
 import useDictation from "./useDictation";
+import { getToolsStatus } from "../../services/chatService";
 
 const STYLE_OPTIONS = [
   { value: "standard", label: "Standard" },
@@ -35,6 +36,26 @@ export default function Composer({
     getValue: () => value,
     onTranscript: (text) => onChange(text),
   });
+
+  // Tools popover: real availability from the server (never faked)
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const [tools, setTools] = useState(null); // null = not fetched yet
+  const [toolsError, setToolsError] = useState("");
+
+  useEffect(() => {
+    if (!toolsOpen || tools) return;
+    let alive = true;
+    getToolsStatus()
+      .then((d) => {
+        if (alive) setTools(d.tools || []);
+      })
+      .catch((e) => {
+        if (alive) setToolsError(e.message || "Failed to load tool status.");
+      });
+    return () => {
+      alive = false;
+    };
+  }, [toolsOpen, tools]);
 
   // Keep the textarea auto-growing with the content (max ~220px, then scroll)
   useEffect(() => {
@@ -166,6 +187,77 @@ export default function Composer({
                   </option>
                 ))}
               </select>
+              <span className="relative">
+                <button
+                  type="button"
+                  onClick={() => setToolsOpen((v) => !v)}
+                  title="Which AI tools are available in this deployment"
+                  aria-label="Tool availability"
+                  aria-expanded={toolsOpen}
+                  className={`rounded-lg p-1.5 transition-colors ${
+                    toolsOpen
+                      ? "bg-accent/15 text-accent"
+                      : "text-faint hover:bg-surface-2 hover:text-ink"
+                  }`}
+                >
+                  <Wrench size={15} />
+                </button>
+                {toolsOpen && (
+                  <div className="absolute bottom-full left-0 z-30 mb-2 w-72 rounded-xl border border-line bg-surface-1 p-3 shadow-xl">
+                    <div className="mb-2 flex items-center justify-between">
+                      <span className="text-xs font-semibold text-ink">
+                        AI tools in this deployment
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setToolsOpen(false)}
+                        aria-label="Close"
+                        className="rounded p-0.5 text-faint hover:text-ink"
+                      >
+                        ×
+                      </button>
+                    </div>
+                    {toolsError ? (
+                      <div className="text-[11px] leading-5 text-red-400">
+                        {toolsError}{" "}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setToolsError("");
+                            setTools(null);
+                          }}
+                          className="underline hover:text-red-300"
+                        >
+                          Retry
+                        </button>
+                      </div>
+                    ) : !tools ? (
+                      <span className="text-[11px] text-faint">Checking…</span>
+                    ) : (
+                      <ul className="space-y-2">
+                        {tools.map((t) => (
+                          <li key={t.name} className="flex items-start gap-2">
+                            <span
+                              title={t.available ? "Available" : "Unavailable"}
+                              className={`mt-1 h-2 w-2 shrink-0 rounded-full ${
+                                t.available ? "bg-emerald-400" : "bg-red-400"
+                              }`}
+                            />
+                            <span className="min-w-0">
+                              <span className="block text-[11.5px] font-semibold text-ink">
+                                {t.name}
+                              </span>
+                              <span className="block text-[11px] leading-4 text-muted">
+                                {t.note}
+                              </span>
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
+              </span>
               <span className="hidden truncate text-[11px] text-faint sm:block">
                 Enter to send · Shift+Enter for a new line
               </span>

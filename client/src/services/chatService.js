@@ -89,9 +89,12 @@ export const branchChat = async (id, atMsgId) => {
 
 // ==========================
 // NDJSON streaming core
-// Protocol: {"type":"meta"|"delta"|"done"|"error", ...} one JSON per line.
+// Protocol: {"type":"meta"|"delta"|"tool"|"done"|"error", ...} one JSON per line.
+// handlers: { onDelta(text), onTool({name, status, ok}) }
 // ==========================
-const streamRequest = async (path, body, onDelta, signal) => {
+const streamRequest = async (path, body, handlers, signal) => {
+  const onDelta = handlers?.onDelta;
+  const onTool = handlers?.onTool;
   const res = await fetch(`${API_URL}${path}`, {
     method: "POST",
     headers: getHeaders(),
@@ -114,6 +117,8 @@ const streamRequest = async (path, body, onDelta, signal) => {
     }
     if (ev.type === "delta") {
       onDelta?.(ev.text);
+    } else if (ev.type === "tool") {
+      onTool?.({ name: ev.name, status: ev.status, ok: ev.ok });
     } else if (ev.type === "error") {
       const e = new Error(ev.message || "Generation failed.");
       e.fromStream = true;
@@ -140,16 +145,23 @@ const streamRequest = async (path, body, onDelta, signal) => {
 };
 
 // Send a message (streaming)
-export const sendMessageStream = (chatId, body, onDelta, signal) =>
-  streamRequest(`/${chatId}/message?stream=1`, body, onDelta, signal);
+export const sendMessageStream = (chatId, body, handlers, signal) =>
+  streamRequest(`/${chatId}/message?stream=1`, body, handlers, signal);
 
 // Edit a user message (truncates after it, regenerates — streaming)
-export const editMessageStream = (chatId, msgId, body, onDelta, signal) =>
-  streamRequest(`/${chatId}/messages/${msgId}/edit?stream=1`, body, onDelta, signal);
+export const editMessageStream = (chatId, msgId, body, handlers, signal) =>
+  streamRequest(`/${chatId}/messages/${msgId}/edit?stream=1`, body, handlers, signal);
 
 // Regenerate / retry the latest assistant reply (streaming)
-export const regenerateStream = (chatId, msgId, body, onDelta, signal) =>
-  streamRequest(`/${chatId}/messages/${msgId}/regenerate?stream=1`, body, onDelta, signal);
+export const regenerateStream = (chatId, msgId, body, handlers, signal) =>
+  streamRequest(`/${chatId}/messages/${msgId}/regenerate?stream=1`, body, handlers, signal);
+
+// Which tools are genuinely available right now (real server probe)
+export const getToolsStatus = async () => {
+  const res = await fetch(`${API_URL}/tools/status`, { headers: getHeaders() });
+  if (!res.ok) await parseError(res);
+  return await res.json();
+};
 
 // ==========================
 // Message operations

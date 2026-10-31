@@ -45,6 +45,7 @@ export default function AIChat() {
   const [style, setStyle] = useState("standard");
   const [streaming, setStreaming] = useState(false);
   const [liveText, setLiveText] = useState("");
+  const [toolEvents, setToolEvents] = useState([]); // live tool chips this generation
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [pendingFiles, setPendingFiles] = useState([]);
   const [dragActive, setDragActive] = useState(false);
@@ -102,14 +103,18 @@ export default function AIChat() {
     setStreaming(true);
     liveTextRef.current = "";
     setLiveText("");
+    setToolEvents([]);
     const ctrl = new AbortController();
     abortRef.current = ctrl;
 
     try {
       const final = await invoke(
-        (delta) => {
-          liveTextRef.current += delta;
-          setLiveText(liveTextRef.current);
+        {
+          onDelta: (delta) => {
+            liveTextRef.current += delta;
+            setLiveText(liveTextRef.current);
+          },
+          onTool: (ev) => setToolEvents((prev) => [...prev, ev]),
         },
         ctrl.signal
       );
@@ -406,11 +411,11 @@ export default function AIChat() {
         pending,
       ]);
 
-      const { error } = await runStream((onDelta, signal) =>
+      const { error } = await runStream((handlers, signal) =>
         sendMessageStream(
           chat._id,
           { message: text, style, attachments: ready.map((f) => f.serverId) },
-          onDelta,
+          handlers,
           signal
         )
       );
@@ -440,8 +445,8 @@ export default function AIChat() {
       { msgId: `local-pending-${Date.now()}`, role: "assistant", text: "", status: "streaming" },
     ]);
 
-    const { error } = await runStream((onDelta, signal) =>
-      editMessageStream(chat._id, msgId, { text: newText, style }, onDelta, signal)
+    const { error } = await runStream((handlers, signal) =>
+      editMessageStream(chat._id, msgId, { text: newText, style }, handlers, signal)
     );
     reloadChats();
     if (error) throw new Error(error);
@@ -463,8 +468,8 @@ export default function AIChat() {
       { msgId: `local-pending-${Date.now()}`, role: "assistant", text: "", status: "streaming" },
     ]);
 
-    const { error } = await runStream((onDelta, signal) =>
-      regenerateStream(chat._id, msgId, { style }, onDelta, signal)
+    const { error } = await runStream((handlers, signal) =>
+      regenerateStream(chat._id, msgId, { style }, handlers, signal)
     );
     if (!error) reloadChats();
   };
@@ -657,6 +662,7 @@ export default function AIChat() {
           messages={messages}
           streaming={streaming}
           liveText={liveText}
+          liveToolEvents={toolEvents}
           onSuggest={handleSuggest}
           onEdit={handleEdit}
           onRegenerate={handleRegenerate}
