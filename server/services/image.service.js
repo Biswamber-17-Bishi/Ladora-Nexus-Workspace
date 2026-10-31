@@ -74,9 +74,9 @@ export const generateImage = async ({
 };
 
 /**
- * Aspect Ratio → OpenAI-style `size` (for the edit endpoint).
- * 4:3 has no widely-supported standard size, so it is omitted
- * and the model keeps its default shape.
+ * Aspect Ratio → output `size` for the edit endpoint.
+ * flux.2-klein-4b honors arbitrary WxH values (verified), so every
+ * ratio maps to a real size instead of falling back to square.
  */
 const getEditSize = (aspectRatio) => {
   switch (aspectRatio) {
@@ -84,10 +84,11 @@ const getEditSize = (aspectRatio) => {
       return "1536x1024";
     case "9:16":
       return "1024x1536";
+    case "4:3":
+      return "1024x768";
     case "1:1":
-      return "1024x1024";
     default:
-      return undefined;
+      return "1024x1024";
   }
 };
 
@@ -156,7 +157,8 @@ export const editImage = async ({
 
   const model =
     (process.env.POLLINATIONS_IMG2IMG_MODEL || "").trim() ||
-    "black-forest-labs/flux.1-kontext-pro";
+    // flux.2-klein-4b: honors the size param, healthy, 60 rpm, free (verified)
+    "black-forest-labs/flux.2-klein-4b";
 
   const enhancedPrompt = `${prompt}, ${style}, ultra realistic, highly detailed, masterpiece, cinematic lighting, sharp focus`;
 
