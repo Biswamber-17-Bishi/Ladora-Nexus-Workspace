@@ -6,6 +6,7 @@ import {
   About,
   TechStack,
   Contact,
+  TeddyBanner,
   Footer,
 } from "../../landing";
 
@@ -21,6 +22,7 @@ export default function LandingPage() {
         <About />
         <TechStack />
         <Contact />
+        <TeddyBanner />
       </main>
 
       <Footer />

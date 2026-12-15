@@ -5,4 +5,5 @@ export { default as Agents } from "./Agents";
 export { default as About } from "./About";
 export { default as TechStack } from "./TechStack";
 export { default as Contact } from "./Contact";
+export { default as TeddyBanner } from "./TeddyBanner";
 export { default as Footer } from "./Footer";

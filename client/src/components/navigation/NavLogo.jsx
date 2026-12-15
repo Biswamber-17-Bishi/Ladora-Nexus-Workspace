@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import clsx from "clsx";
-import LogoMark from "../brand/LogoMark";
+import LogoMark3D from "../brand/LogoMark3D";
 
 const sizes = {
   sm: { mark: "h-8 w-8", title: "text-base", subtitle: "text-[11px]", gap: "gap-2" },
@@ -20,7 +20,7 @@ export default function NavLogo({ size = "md", showText = true }) {
         config.gap
       )}
     >
-      <LogoMark decorative className={clsx("shrink-0 text-ink", config.mark)} />
+      <LogoMark3D decorative className={clsx("shrink-0", config.mark)} />
 
       {showText && (
         <span className="leading-tight">
