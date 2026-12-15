@@ -748,3 +748,66 @@ section[id] {
     --color-faint: #a3b1c4;
   }
 }
+
+/* ===============================
+   Landing page ambience
+   ================================= */
+
+/* Slow, drifting multi-colour aurora behind the marketing pages. */
+@keyframes ln-aurora-a {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(4%, -4%, 0) scale(1.1); }
+}
+@keyframes ln-aurora-b {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1.05); }
+  50% { transform: translate3d(-5%, 3%, 0) scale(0.95); }
+}
+@keyframes ln-aurora-c {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(0.98); }
+  50% { transform: translate3d(3%, 5%, 0) scale(1.12); }
+}
+
+.ln-aurora-a { animation: ln-aurora-a 26s ease-in-out infinite; }
+.ln-aurora-b { animation: ln-aurora-b 34s ease-in-out infinite; }
+.ln-aurora-c { animation: ln-aurora-c 42s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ln-aurora-a,
+  .ln-aurora-b,
+  .ln-aurora-c {
+    animation: none !important;
+  }
+}
+
+/* Multi-colour headline accent. */
+.ln-gradient-text {
+  background-image: linear-gradient(
+    100deg,
+    #93c5fd 0%,
+    #67e8f9 30%,
+    #c4b5fd 62%,
+    #f9a8d4 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Gradient hairline at the top of feature cards. */
+.ln-card-hairline {
+  position: absolute;
+  inset: 0 1.25rem auto 1.25rem;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--card-accent, #22d3ee),
+    transparent
+  );
+  opacity: 0.55;
+  transition: opacity 200ms ease;
+}
+
+.group:hover .ln-card-hairline {
+  opacity: 1;
+}

@@ -21,13 +21,17 @@ export default function HeroContent() {
       transition={{ duration: 0.5, ease: "easeOut" }}
       className="lg:col-span-7"
     >
-      <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface-1 px-3 py-1 text-xs font-medium text-muted">
-        <span className="h-1.5 w-1.5 rounded-full bg-cyan" aria-hidden="true" />
+      <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface-1/80 px-3 py-1 text-xs font-medium text-muted backdrop-blur">
+        <span
+          className="h-1.5 w-1.5 rounded-full bg-gradient-to-r from-cyan to-violet-400"
+          aria-hidden="true"
+        />
         A connected AI workspace
       </span>
 
       <h1 className="mt-6 max-w-[18ch] text-4xl font-bold leading-[1.08] tracking-tight text-ink sm:text-5xl lg:text-[3.4rem]">
-        Your tools, your documents, and your AI — in one place.
+        Your tools, your documents, and{" "}
+        <span className="ln-gradient-text">your AI</span> — in one place.
       </h1>
 
       <p className="mt-6 max-w-[52ch] text-base leading-7 text-muted sm:text-lg">

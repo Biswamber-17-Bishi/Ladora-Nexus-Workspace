@@ -37,10 +37,25 @@ const paymentSchema = new mongoose.Schema(
       default: "demo",
     },
 
+    // Gateway order id (created at checkout).
     providerRef: {
       type: String,
       default: "",
     },
+
+    // Gateway payment id (set after a verified capture; used for refunds).
+    providerPaymentId: {
+      type: String,
+      default: "",
+    },
+
+    refundedAmountMinor: { type: Number, default: 0 },
+    refundStatus: {
+      type: String,
+      enum: ["none", "requested", "processed", "failed"],
+      default: "none",
+    },
+    refundReference: { type: String, default: "" },
 
     status: {
       type: String,

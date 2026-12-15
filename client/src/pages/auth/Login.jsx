@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Mail, Lock, ArrowRight, Sparkles } from "lucide-react";
+import { Mail, Lock, ArrowRight, Sparkles, ShieldCheck } from "lucide-react";
 import { motion } from "framer-motion";
 import toast from "react-hot-toast";
 
-import { loginUser } from "../../services/authService";
+import { loginUser, verifyLoginOtp } from "../../services/authService";
 import { useAuth } from "../../context/auth";
 import { modules } from "../../data/modules";
 
@@ -18,6 +18,9 @@ export default function Login() {
   const { login } = useAuth();
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({ email: "", password: "" });
+  const [mfaRequired, setMfaRequired] = useState(false);
+  const [riskToken, setRiskToken] = useState("");
+  const [mfaCode, setMfaCode] = useState("");
 
   const handleChange = (e) => {
     setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
@@ -28,9 +31,28 @@ export default function Login() {
     setLoading(true);
 
     try {
-      const data = await loginUser(formData);
+      if (riskToken) {
+        const data = await verifyLoginOtp({ riskToken, otp: mfaCode });
+        login(data.token, data.user);
+        toast.success("Welcome back to Ladora Nexus!");
+        setTimeout(() => navigate("/dashboard"), 800);
+        return;
+      }
 
-      if (data.success) {
+      const data = await loginUser({
+        ...formData,
+        ...(mfaCode ? { mfaCode } : {}),
+      });
+
+      if (data.mfaRequired) {
+        setMfaRequired(true);
+        toast.error(data.message);
+      } else if (data.riskOtpRequired) {
+        setRiskToken(data.riskToken);
+        setMfaRequired(false);
+        setMfaCode("");
+        toast.success(data.message);
+      } else if (data.success) {
         login(data.token, data.user);
         toast.success("Welcome back to Ladora Nexus!");
         setTimeout(() => navigate("/dashboard"), 800);
@@ -128,6 +150,35 @@ export default function Login() {
                 autoComplete="current-password"
                 required
               />
+
+              {(mfaRequired || riskToken) && (
+                <Input
+                  type="text"
+                  name="mfaCode"
+                  label={
+                    riskToken
+                      ? "Email verification code"
+                      : "Authenticator or recovery code"
+                  }
+                  placeholder={riskToken ? "123456" : "123456 or XXXX-XXXX-XXXX"}
+                  value={mfaCode}
+                  onChange={(e) =>
+                    setMfaCode(
+                      riskToken
+                        ? e.target.value.replace(/\D/g, "").slice(0, 6)
+                        : e.target.value
+                            .toUpperCase()
+                            .replace(/[^A-Z0-9-]/g, "")
+                            .slice(0, 14)
+                    )
+                  }
+                  icon={ShieldCheck}
+                  autoComplete="one-time-code"
+                  inputMode={riskToken ? "numeric" : "text"}
+                  autoFocus
+                  required
+                />
+              )}
 
               <Button
                 type="submit"

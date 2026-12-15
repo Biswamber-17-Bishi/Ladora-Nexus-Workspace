@@ -29,7 +29,10 @@ const steps = [
  */
 export default function Agents() {
   return (
-    <section id="workflow" className="relative border-y border-line-soft bg-surface-1/40 py-20 sm:py-24 lg:py-28">
+    <section
+      id="workflow"
+      className="relative border-y border-line-soft bg-gradient-to-b from-accent/5 via-cyan/5 to-transparent py-20 sm:py-24 lg:py-28"
+    >
       <div className="ln-container">
         <SectionHeader
           eyebrow="How it works"

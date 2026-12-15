@@ -5,6 +5,7 @@ import {
   CalendarClock,
   Check,
   CreditCard,
+  Download,
   Landmark,
   Loader2,
   ReceiptText,
@@ -16,6 +17,7 @@ import toast from "react-hot-toast";
 
 import Button from "../ui/Button";
 import PlanPicker from "../billing/PlanPicker";
+import BASE_URL from "../../services/api";
 import usePlans from "../../lib/usePlans";
 import { useAuth } from "../../context/auth";
 import {
@@ -239,6 +241,31 @@ export default function BillingSettings() {
       toast.error(err.message || "Could not start the checkout.");
     } finally {
       setBusy(false);
+    }
+  };
+
+  const downloadReceipt = async (payment) => {
+    try {
+      const response = await fetch(
+        `${BASE_URL}/billing/payments/${payment.id}/receipt`,
+        {
+          headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
+        }
+      );
+
+      if (!response.ok) throw new Error("Could not download the receipt.");
+
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `receipt-${payment.receipt || payment.id}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      toast.error(error.message);
     }
   };
 
@@ -485,7 +512,20 @@ export default function BillingSettings() {
                       {payment.amountLabel}
                     </td>
                     <td className="py-2.5 text-right">
-                      <StatusBadge status={payment.status} />
+                      <div className="flex items-center justify-end gap-2">
+                        <StatusBadge status={payment.status} />
+                        {["paid", "refunded"].includes(payment.status) && (
+                          <button
+                            type="button"
+                            onClick={() => downloadReceipt(payment)}
+                            title="Download receipt"
+                            aria-label="Download receipt"
+                            className="flex h-7 w-7 items-center justify-center rounded-md text-faint transition-colors hover:bg-surface-2 hover:text-ink"
+                          >
+                            <Download size={13} />
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}

@@ -1,4 +1,5 @@
 import {
+  AuroraBackground,
   Navbar,
   Hero,
   Features,
@@ -12,10 +13,12 @@ import {
 
 export default function LandingPage() {
   return (
-    <>
+    <div className="relative isolate overflow-x-clip">
+      <AuroraBackground />
+
       <Navbar />
 
-      <main>
+      <main className="relative">
         <Hero />
         <Features />
         <Agents />
@@ -26,6 +29,6 @@ export default function LandingPage() {
       </main>
 
       <Footer />
-    </>
+    </div>
   );
 }

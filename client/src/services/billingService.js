@@ -4,6 +4,8 @@ export const getPlans = () => apiRequest("/billing/plans", { token: null });
 
 export const getSubscription = () => apiRequest("/billing/subscription");
 
+export const getEntitlement = () => apiRequest("/billing/entitlement");
+
 export const getPaymentHistory = () => apiRequest("/billing/payments");
 
 export const startCheckout = (payload) =>

@@ -181,6 +181,43 @@ export const verifyStripeSession = async (sessionId, paymentId) => {
   return { providerRef: session.id, raw: { paymentStatus: session.payment_status } };
 };
 
+export const refundRazorpayPayment = async ({
+  paymentId,
+  amountMinor,
+  notes = {},
+}) => {
+  if (!providerConfigured("razorpay")) {
+    throw new Error("Razorpay is not configured.");
+  }
+
+  const auth = Buffer.from(`${RAZORPAY_ID()}:${RAZORPAY_SECRET()}`).toString("base64");
+
+  const response = await fetch(
+    `https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}/refund`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Basic ${auth}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ amount: amountMinor, notes }),
+      signal: AbortSignal.timeout(20_000),
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(await readError(response, "Razorpay could not process the refund"));
+  }
+
+  const refund = await response.json();
+
+  return {
+    refundId: refund.id,
+    amountMinor: refund.amount,
+    status: refund.status,
+  };
+};
+
 export const verifyRazorpayPayment = ({ orderId, paymentId, signature }) => {
   const secret = RAZORPAY_SECRET();
   if (!secret) throw new Error("Razorpay is not configured.");

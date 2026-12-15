@@ -125,7 +125,7 @@ export default function HeroPreview() {
 
         {/* Ambient glow */}
         <div
-          className="pointer-events-none absolute -inset-4 -z-10 rounded-[2rem] bg-accent/10 blur-2xl"
+          className="pointer-events-none absolute -inset-4 -z-10 rounded-[2rem] bg-gradient-to-br from-accent/20 via-cyan/10 to-violet-500/20 blur-2xl"
           aria-hidden="true"
         />
       </div>

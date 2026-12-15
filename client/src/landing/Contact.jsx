@@ -64,14 +64,31 @@ export default function Contact() {
           })}
         </div>
 
-        <div className="mt-12 flex flex-col items-center justify-center gap-4 sm:flex-row">
-          <ButtonLink to="/register" size="lg">
-            Create a free account
-          </ButtonLink>
+        <div className="relative mt-14 overflow-hidden rounded-3xl border border-line bg-gradient-to-br from-accent/10 via-cyan/5 to-violet-500/10 px-6 py-10 text-center sm:px-10">
+          <div
+            className="pointer-events-none absolute -top-24 left-1/2 h-48 w-96 -translate-x-1/2 rounded-full bg-cyan/10 blur-3xl"
+            aria-hidden="true"
+          />
 
-          <ButtonLink to="/login" size="lg" variant="secondary">
-            Sign in
-          </ButtonLink>
+          <div className="relative">
+            <h3 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+              Start in less than a minute
+            </h3>
+            <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-muted">
+              Create your free account and bring every module into one secure
+              workspace.
+            </p>
+
+            <div className="mt-7 flex flex-col items-center justify-center gap-4 sm:flex-row">
+              <ButtonLink to="/register" size="lg">
+                Create a free account
+              </ButtonLink>
+
+              <ButtonLink to="/login" size="lg" variant="secondary">
+                Sign in
+              </ButtonLink>
+            </div>
+          </div>
         </div>
       </div>
     </section>

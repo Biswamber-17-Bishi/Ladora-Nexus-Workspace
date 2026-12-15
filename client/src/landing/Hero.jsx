@@ -7,12 +7,10 @@ import HeroPreview from "./hero/HeroPreview";
 export default function Hero() {
   return (
     <section id="product" className="relative overflow-hidden pt-16 sm:pt-20 lg:pt-24">
-      {/* Ambient background */}
+      {/* Ambient background (the page-wide aurora supplies the colour) */}
       <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
-        <div className="absolute left-1/2 top-[-14rem] h-[36rem] w-[36rem] -translate-x-1/2 rounded-full bg-accent/10 blur-3xl" />
-        <div className="absolute right-[-10rem] top-24 h-80 w-80 rounded-full bg-cyan/10 blur-3xl" />
         <div
-          className="absolute inset-0 opacity-[0.035]"
+          className="absolute inset-0 opacity-[0.04]"
           style={{
             backgroundImage:
               "linear-gradient(to right, white 1px, transparent 1px), linear-gradient(to bottom, white 1px, transparent 1px)",
@@ -21,6 +19,7 @@ export default function Hero() {
             WebkitMaskImage: "radial-gradient(ellipse 80% 60% at 50% 0%, black, transparent)",
           }}
         />
+        <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-line to-transparent" />
       </div>
 
       <div className="ln-container">

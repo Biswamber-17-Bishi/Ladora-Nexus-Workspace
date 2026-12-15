@@ -1,0 +1,89 @@
+name: CD
+
+on:
+  # Deploy automatically after a successful CI run on main.
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "Image tag to deploy (defaults to latest)"
+        required: false
+        default: latest
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/biswamber-17-bishi/ladora-nexus-workspace
+  CONTAINER: ladora-nexus
+  APP_DIR: /home/ubuntu/ladora
+
+jobs:
+  deploy:
+    name: Deploy to VPS
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: [self-hosted, linux, x64, vps]
+
+    steps:
+      - name: Resolve image tag
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_run" ]; then
+            echo "TAG=${{ github.event.workflow_run.head_sha }}" >> "$GITHUB_ENV"
+          else
+            echo "TAG=${{ inputs.image_tag }}" >> "$GITHUB_ENV"
+          fi
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.GIT_TOKEN }}
+
+      - name: Pull image
+        run: docker pull "$IMAGE:$TAG"
+
+      - name: Restart container
+        run: |
+          mkdir -p "$APP_DIR/uploads" "$APP_DIR/data"
+
+          if [ ! -f "$APP_DIR/.env" ]; then
+            echo "Missing $APP_DIR/.env - deployment aborted." >&2
+            exit 1
+          fi
+
+          docker stop "$CONTAINER" 2>/dev/null || true
+          docker rm "$CONTAINER" 2>/dev/null || true
+
+          docker run -d \
+            --name "$CONTAINER" \
+            --restart unless-stopped \
+            --env-file "$APP_DIR/.env" \
+            -p 127.0.0.1:5000:5000 \
+            -v "$APP_DIR/uploads:/app/server/uploads" \
+            -v "$APP_DIR/data:/app/data-analyzer/uploads" \
+            "$IMAGE:$TAG"
+
+      - name: Health check
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:5000/ >/dev/null; then
+              echo "Deployment healthy on http://127.0.0.1:5000" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 2
+          done
+
+          echo "Health check failed. Recent logs:" >&2
+          docker logs --tail 100 "$CONTAINER" >&2 || true
+          exit 1

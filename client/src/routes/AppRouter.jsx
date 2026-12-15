@@ -8,6 +8,7 @@ import ForgotPassword from "../pages/auth/ForgotPassword";
 import ResetPassword from "../pages/auth/ResetPassword";
 import PricingPage from "../pages/pricing/PricingPage";
 import Profile from "../pages/dashboard/Profile";
+import AdminDashboard from "../pages/admin/AdminDashboard";
 
 import MainLayout from "../layouts/MainLayout";
 
@@ -65,6 +66,9 @@ export default function AppRouter() {
 
           {/* Account: profile, security, subscription, activity */}
           <Route path="profile" element={<Profile />} />
+
+          {/* Administration (role-checked on the server too) */}
+          <Route path="admin" element={<AdminDashboard />} />
 
           {/* AI Tools */}
           <Route path="chat" element={<AIChat />} />

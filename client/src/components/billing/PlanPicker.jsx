@@ -8,7 +8,7 @@ import { formatMoney } from "../../services/billingService";
  */
 export default function PlanPicker({
   catalog,
-  currency = "USD",
+  currency = "INR",
   months = 1,
   onCurrencyChange,
   onMonthsChange,

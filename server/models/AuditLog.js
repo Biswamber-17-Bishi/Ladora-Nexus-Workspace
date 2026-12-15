@@ -54,11 +54,19 @@ const auditLogSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.Mixed,
       default: {},
     },
+
+    // Tamper-evidence: each entry hashes the previous one (per user chain).
+    prevHash: { type: String, default: "" },
+    hash: { type: String, default: "" },
+
+    // Retention: removed by the TTL index after this date.
+    expiresAt: { type: Date, default: null },
   },
   { timestamps: true }
 );
 
 auditLogSchema.index({ user: 1, createdAt: -1 });
+auditLogSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
 const AuditLog = mongoose.model("AuditLog", auditLogSchema);
 

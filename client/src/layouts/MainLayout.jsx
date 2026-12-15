@@ -3,6 +3,7 @@ import { Outlet } from "react-router-dom";
 
 import Sidebar from "../components/dashboard/Sidebar";
 import Topbar from "../components/dashboard/Topbar";
+import SubscriptionBanner from "../components/billing/SubscriptionBanner";
 
 export default function MainLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -39,6 +40,7 @@ export default function MainLayout() {
 
         <main className="flex-1 px-4 pb-10 pt-6 sm:px-6 lg:px-8">
           <div className="mx-auto w-full max-w-[1400px]">
+            <SubscriptionBanner />
             <Outlet />
           </div>
         </main>

@@ -14,9 +14,20 @@ import {
   availablePaymentMethods,
   createCheckout,
   paymentMode,
+  refundRazorpayPayment,
   verifyRazorpayPayment,
   verifyStripeSession,
 } from "../services/payment.service.js";
+import {
+  activateSubscriptionFromPayment,
+} from "../services/subscription.service.js";
+import {
+  parseRazorpayEvent,
+  verifyRazorpayWebhook,
+} from "../services/paymentVerification.service.js";
+import { buildReceiptDocument } from "../services/receipt.service.js";
+import PaymentEvent from "../models/PaymentEvent.js";
+import { enforcementEnabled } from "../middleware/entitlement.middleware.js";
 import { recordAudit } from "../utils/audit.js";
 
 const dayMs = 24 * 60 * 60 * 1000;
@@ -340,27 +351,14 @@ export const confirmPayment = async (req, res) => {
     }
 
     // Extend from the end of an existing paid period instead of cutting it off.
-    const now = new Date();
-    const existing = await Subscription.findOne({
-      user: req.user.id,
-      status: "active",
-      currentPeriodEnd: { $gt: now },
-      _id: { $ne: subscription._id },
-    }).sort({ currentPeriodEnd: -1 });
-
-    const start = existing?.currentPeriodEnd || now;
-
-    subscription.status = "active";
-    subscription.currentPeriodStart = start;
-    subscription.currentPeriodEnd = periodEnd(start, subscription.intervalMonths);
-    subscription.providerRef = verified.providerRef || subscription.providerRef;
-    await subscription.save();
-
-    payment.status = "paid";
-    payment.paidAt = now;
-    payment.providerRef = verified.providerRef || payment.providerRef;
-    payment.metadata = { ...(payment.metadata || {}), ...(verified.raw || {}) };
-    await payment.save();
+    await activateSubscriptionFromPayment({
+      payment,
+      subscription,
+      providerRef: payment.providerRef,
+      providerPaymentId:
+        payment.provider === "razorpay" ? String(razorpayPaymentId || "") : "",
+      raw: verified.raw || {},
+    });
 
     await recordAudit({
       userId: req.user.id,
@@ -462,6 +460,8 @@ export const getPaymentHistory = async (req, res) => {
         paidAt: payment.paidAt,
         createdAt: payment.createdAt,
         intervalMonths: payment.subscription?.intervalMonths || null,
+        refundedAmountMinor: payment.refundedAmountMinor || 0,
+        refundStatus: payment.refundStatus || "none",
       })),
     });
   } catch (error) {
@@ -469,5 +469,355 @@ export const getPaymentHistory = async (req, res) => {
     return res
       .status(500)
       .json({ success: false, message: "Internal Server Error" });
+  }
+};
+
+// ==========================
+// Entitlement status (for the UI)
+// ==========================
+export const getEntitlement = async (req, res) => {
+  try {
+    const subscription = await Subscription.findOne({
+      user: req.user.id,
+      status: "active",
+      currentPeriodEnd: { $gt: new Date() },
+    }).sort({ currentPeriodEnd: -1 });
+
+    return res.status(200).json({
+      success: true,
+      enforcement: enforcementEnabled(),
+      active: Boolean(subscription) || req.user.role === "admin",
+      admin: req.user.role === "admin",
+      subscription: subscriptionSummary(subscription),
+    });
+  } catch (error) {
+    console.error(error);
+    return res
+      .status(500)
+      .json({ success: false, message: "Internal Server Error" });
+  }
+};
+
+// ==========================
+// Gateway webhook (raw body, signature verified)
+// ==========================
+export const handlePaymentWebhook = async (req, res) => {
+  const rawBody = Buffer.isBuffer(req.body)
+    ? req.body
+    : Buffer.from(req.body || "");
+
+  try {
+    const verification = verifyRazorpayWebhook({
+      rawBody,
+      signature: req.headers["x-razorpay-signature"],
+    });
+
+    if (!verification.ok) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid webhook signature.",
+      });
+    }
+
+    const payloadHash = crypto.createHash("sha256").update(rawBody).digest("hex");
+    // The gateway event id makes replays detectable; the hash is the fallback.
+    const eventId = String(req.headers["x-razorpay-event-id"] || payloadHash);
+
+    if (await PaymentEvent.exists({ eventId })) {
+      return res.status(200).json({ success: true, duplicate: true });
+    }
+
+    let parsed;
+    try {
+      parsed = parseRazorpayEvent(rawBody);
+    } catch {
+      return res
+        .status(400)
+        .json({ success: false, message: "Malformed webhook payload." });
+    }
+
+    const { event, payment: gatewayPayment, refund } = parsed;
+
+    let payment = null;
+    let subscription = null;
+    let status = "ignored";
+
+    if (gatewayPayment?.order_id) {
+      payment = await Payment.findOne({ providerRef: gatewayPayment.order_id });
+    }
+    if (!payment && gatewayPayment?.id) {
+      payment = await Payment.findOne({ providerPaymentId: gatewayPayment.id });
+    }
+    if (!payment && refund?.payment_id) {
+      payment = await Payment.findOne({ providerPaymentId: refund.payment_id });
+    }
+    if (payment) subscription = await Subscription.findById(payment.subscription);
+
+    if (payment && subscription && ["payment.captured", "order.paid"].includes(event)) {
+      const amountMatches = Number(gatewayPayment?.amount) === payment.amountMinor;
+      const currencyMatches =
+        String(gatewayPayment?.currency || "").toUpperCase() === payment.currency;
+
+      if (!amountMatches || !currencyMatches) {
+        // A gateway event must never change what the user agreed to pay.
+        status = "failed";
+        await recordAudit({
+          userId: payment.user,
+          action: "billing.webhook_amount_mismatch",
+          category: "billing",
+          description: "Webhook amount did not match the stored payment",
+          req,
+          metadata: {
+            event,
+            gatewayAmount: gatewayPayment?.amount,
+            expectedAmount: payment.amountMinor,
+          },
+        });
+      } else if (payment.status === "paid") {
+        status = "ignored"; // duplicate activation
+      } else {
+        await activateSubscriptionFromPayment({
+          payment,
+          subscription,
+          providerRef: gatewayPayment.order_id,
+          providerPaymentId: gatewayPayment.id,
+          raw: { webhookEvent: event },
+        });
+        status = "processed";
+
+        await recordAudit({
+          userId: payment.user,
+          action: "billing.subscription_active",
+          category: "billing",
+          description: `Nexus Pro active (${subscription.intervalMonths} months, verified webhook)`,
+          req,
+          metadata: { provider: "razorpay", event },
+        });
+      }
+    } else if (payment && event === "payment.failed") {
+      if (payment.status === "pending") {
+        payment.status = "failed";
+        await payment.save();
+
+        await recordAudit({
+          userId: payment.user,
+          action: "billing.payment_failed",
+          category: "billing",
+          description: "Payment failed at the gateway",
+          req,
+        });
+      }
+      status = "processed";
+    } else if (payment && event.startsWith("refund.")) {
+      const refundAmount = Number(refund?.amount || 0);
+
+      payment.refundedAmountMinor = Math.min(
+        payment.amountMinor,
+        (payment.refundedAmountMinor || 0) + refundAmount
+      );
+      payment.refundStatus = event === "refund.processed" ? "processed" : "requested";
+      payment.refundReference = refund?.id || payment.refundReference;
+      if (payment.refundedAmountMinor >= payment.amountMinor) {
+        payment.status = "refunded";
+      }
+      await payment.save();
+
+      if (
+        subscription &&
+        payment.refundedAmountMinor >= payment.amountMinor
+      ) {
+        subscription.status = "refunded";
+        await subscription.save();
+      }
+
+      status = "processed";
+
+      await recordAudit({
+        userId: payment.user,
+        action: "billing.refund_webhook",
+        category: "billing",
+        description: `Refund event received (${event})`,
+        req,
+        metadata: { refundId: refund?.id || "", amount: refundAmount },
+      });
+    }
+
+    await PaymentEvent.create({
+      provider: "razorpay",
+      eventId,
+      type: event,
+      orderId: gatewayPayment?.order_id || "",
+      paymentId: gatewayPayment?.id || refund?.payment_id || "",
+      payloadHash,
+      status,
+      metadata: { payment: payment?._id || null },
+    });
+
+    return res.status(200).json({ success: true, status });
+  } catch (error) {
+    if (error?.code === 11000) {
+      return res.status(200).json({ success: true, duplicate: true });
+    }
+
+    console.error("Payment webhook failed:", error.message);
+
+    return res.status(500).json({ success: false });
+  }
+};
+
+// ==========================
+// Receipt (owner only)
+// ==========================
+export const downloadReceipt = async (req, res) => {
+  try {
+    const payment = await Payment.findOne({
+      _id: req.params.paymentId,
+      user: req.user.id,
+    }).populate("subscription");
+
+    if (!payment) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Payment not found." });
+    }
+
+    if (!["paid", "refunded"].includes(payment.status)) {
+      return res.status(400).json({
+        success: false,
+        message: "A receipt is available only for completed payments.",
+      });
+    }
+
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename="receipt-${payment.receipt || payment._id}.pdf"`
+    );
+
+    const doc = buildReceiptDocument({
+      payment,
+      subscription: payment.subscription,
+      user: req.user,
+    });
+
+    doc.pipe(res);
+  } catch (error) {
+    console.error(error);
+
+    if (!res.headersSent) {
+      return res
+        .status(500)
+        .json({ success: false, message: "Internal Server Error" });
+    }
+
+    return res.end();
+  }
+};
+
+// ==========================
+// Refund (admin only)
+// ==========================
+export const refundPayment = async (req, res) => {
+  try {
+    const payment = await Payment.findById(req.params.paymentId).populate(
+      "subscription"
+    );
+
+    if (!payment) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Payment not found." });
+    }
+
+    if (payment.status !== "paid") {
+      return res.status(400).json({
+        success: false,
+        message: "Only paid payments can be refunded.",
+      });
+    }
+
+    const remaining =
+      payment.amountMinor - (payment.refundedAmountMinor || 0);
+    const amountMinor = Number(req.body?.amountMinor ?? remaining);
+
+    if (
+      !Number.isInteger(amountMinor) ||
+      amountMinor <= 0 ||
+      amountMinor > remaining
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: `Refund amount must be between 1 and ${remaining} paise.`,
+      });
+    }
+
+    let result;
+
+    if (payment.provider === "demo") {
+      result = {
+        refundId: `demo_refund_${crypto.randomBytes(6).toString("hex")}`,
+        amountMinor,
+        status: "processed",
+      };
+    } else if (payment.provider === "razorpay") {
+      if (!payment.providerPaymentId) {
+        return res.status(400).json({
+          success: false,
+          message: "This payment has no gateway payment id to refund.",
+        });
+      }
+
+      result = await refundRazorpayPayment({
+        paymentId: payment.providerPaymentId,
+        amountMinor,
+        notes: { reason: String(req.body?.reason || "admin refund") },
+      });
+    } else {
+      return res.status(400).json({
+        success: false,
+        message: "Refunds are not supported for this provider yet.",
+      });
+    }
+
+    payment.refundedAmountMinor =
+      (payment.refundedAmountMinor || 0) + amountMinor;
+    payment.refundStatus = "processed";
+    payment.refundReference = result.refundId;
+
+    if (payment.refundedAmountMinor >= payment.amountMinor) {
+      payment.status = "refunded";
+
+      if (payment.subscription) {
+        await Subscription.updateOne(
+          { _id: payment.subscription._id || payment.subscription },
+          { $set: { status: "refunded" } }
+        );
+      }
+    }
+
+    await payment.save();
+
+    await recordAudit({
+      userId: payment.user,
+      action: "billing.refund_processed",
+      category: "billing",
+      description: `Refund of ${formatAmount(amountMinor, payment.currency)} processed`,
+      req,
+      metadata: { refundId: result.refundId, amountMinor },
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Refund processed.",
+      refundId: result.refundId,
+      refundedAmountMinor: payment.refundedAmountMinor,
+    });
+  } catch (error) {
+    console.error("Refund failed:", error.message);
+
+    return res.status(502).json({
+      success: false,
+      message: error.message || "Could not process the refund.",
+    });
   }
 };

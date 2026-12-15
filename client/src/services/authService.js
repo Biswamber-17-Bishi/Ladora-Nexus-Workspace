@@ -19,6 +19,13 @@ export const registerUser = async (userData) => {
 // ==========================
 // Login User
 // ==========================
+export const verifyLoginOtp = (payload) =>
+  apiRequest("/auth/login/verify-otp", {
+    method: "POST",
+    body: payload,
+    token: null,
+  });
+
 export const loginUser = async (userData) => {
   const response = await fetch(`${BASE_URL}/auth/login`, {
     method: "POST",
@@ -43,6 +50,40 @@ export const getProfile = async (token) => {
 
   return await response.json();
 };
+
+// ==========================
+// OTP-verified registration
+// ==========================
+export const getOtpStatus = () =>
+  apiRequest("/auth/otp/status", { token: null });
+
+export const requestRegistrationOtp = (payload) =>
+  apiRequest("/auth/otp/register/request", {
+    method: "POST",
+    body: payload,
+    token: null,
+  });
+
+export const resendRegistrationOtp = (email) =>
+  apiRequest("/auth/otp/register/resend", {
+    method: "POST",
+    body: { email },
+    token: null,
+  });
+
+export const verifyRegistrationOtp = (payload) =>
+  apiRequest("/auth/otp/register/verify", {
+    method: "POST",
+    body: payload,
+    token: null,
+  });
+
+export const verifyPhoneOtp = (payload) =>
+  apiRequest("/auth/otp/register/verify-phone", {
+    method: "POST",
+    body: payload,
+    token: null,
+  });
 
 // ==========================
 // Password recovery

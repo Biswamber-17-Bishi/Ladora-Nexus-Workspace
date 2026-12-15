@@ -36,8 +36,16 @@ const benefits = [
  */
 export default function TechStack() {
   return (
-    <section id="benefits" className="relative py-20 sm:py-24 lg:py-28">
-      <div className="ln-container">
+    <section
+      id="benefits"
+      className="relative overflow-hidden py-20 sm:py-24 lg:py-28"
+    >
+      <div
+        className="pointer-events-none absolute -left-40 bottom-0 h-80 w-80 rounded-full bg-cyan/10 blur-[120px]"
+        aria-hidden="true"
+      />
+
+      <div className="ln-container relative">
         <div className="grid gap-12 lg:grid-cols-12 lg:gap-16">
           {/* Left: copy + CTA */}
           <div className="lg:col-span-5">

@@ -46,6 +46,35 @@ const userSchema = new mongoose.Schema(
     emailVerified: { type: Boolean, default: false },
     termsAcceptedAt: Date,
 
+    // ----- Registration verification -----
+    // "active" is the default so every existing account keeps working.
+    registrationStatus: {
+      type: String,
+      enum: ["active", "pending_email", "pending_phone"],
+      default: "active",
+    },
+    phoneVerified: { type: Boolean, default: false },
+
+    // ----- Ladora Privacy Code (support code; never an auth factor) -----
+    // The hash (sparse + unique) proves uniqueness without storing plaintext.
+    privacyCodeHash: { type: String, index: { unique: true, sparse: true } },
+    privacyCodeEncrypted: { type: String, default: "" },
+    privacyCodeLast4: { type: String, default: "" },
+    privacyCodeIssuedAt: Date,
+
+    // ----- Multi-factor authentication (TOTP) -----
+    mfaEnabled: { type: Boolean, default: false },
+    mfaSecretEncrypted: { type: String, default: "" },
+    mfaEnabledAt: Date,
+    // Single-use recovery codes: only HMAC hashes are stored.
+    mfaRecoveryCodes: [
+      {
+        _id: false,
+        hash: { type: String, required: true },
+        usedAt: { type: Date, default: null },
+      },
+    ],
+
     // Bumped on password change / "sign out everywhere"; old JWTs stop working.
     tokenVersion: { type: Number, default: 0 },
 
@@ -54,6 +83,8 @@ const userSchema = new mongoose.Schema(
 
     lastLoginAt: Date,
     lastLoginIp: { type: String, default: "" },
+    // SHA-256 of the last User-Agent: a privacy-safe "new device" signal.
+    lastLoginDeviceHash: { type: String, default: "" },
     passwordChangedAt: Date,
 
     // Only the SHA-256 hash of a reset token is stored, never the token itself.

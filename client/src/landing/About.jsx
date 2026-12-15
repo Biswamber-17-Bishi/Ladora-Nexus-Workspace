@@ -35,8 +35,16 @@ const highlights = [
  */
 export default function About() {
   return (
-    <section id="about" className="relative border-t border-line-soft py-20 sm:py-24 lg:py-28">
-      <div className="ln-container">
+    <section
+      id="about"
+      className="relative overflow-hidden border-t border-line-soft py-20 sm:py-24 lg:py-28"
+    >
+      <div
+        className="pointer-events-none absolute -right-32 top-24 h-72 w-72 rounded-full bg-violet-500/10 blur-[110px]"
+        aria-hidden="true"
+      />
+
+      <div className="ln-container relative">
         <SectionHeader
           eyebrow="About"
           title="A workspace, not a pile of tabs"

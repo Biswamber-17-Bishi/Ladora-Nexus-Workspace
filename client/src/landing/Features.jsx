@@ -29,13 +29,15 @@ export default function Features() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: "-80px" }}
                 transition={{ duration: 0.4, delay: (i % 4) * 0.05 }}
-                className="group flex flex-col rounded-2xl border border-line bg-surface-1 p-5 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[var(--card-ring)] motion-reduce:hover:translate-y-0"
+                className="group relative flex flex-col overflow-hidden rounded-2xl border border-line bg-surface-1 p-5 transition-[border-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-[var(--card-ring)] hover:shadow-[0_18px_40px_-24px_var(--card-ring)] motion-reduce:hover:translate-y-0"
                 style={{
                   "--card-accent": theme.accent,
                   "--card-soft": theme.soft,
                   "--card-ring": theme.ring,
                 }}
               >
+                <span className="ln-card-hairline" aria-hidden="true" />
+
                 <span
                   className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl transition-transform duration-200 group-hover:scale-105"
                   style={{ background: theme.soft, color: theme.text }}

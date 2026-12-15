@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { LogOut, X } from "lucide-react";
+import { LogOut, ShieldCheck, X } from "lucide-react";
 
 import LogoMark from "../brand/LogoMark";
 import { useAuth } from "../../context/auth";
@@ -11,7 +11,7 @@ import Button from "../ui/Button";
 
 function SidebarContent({ onNavigate }) {
   const navigate = useNavigate();
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
 
   const handleLogout = () => {
     logout();
@@ -113,6 +113,26 @@ function SidebarContent({ onNavigate }) {
 
       {/* Bottom */}
       <div className="border-t border-line p-3">
+        {user?.role === "admin" && (
+          <NavLink
+            to="/dashboard/admin"
+            onClick={onNavigate}
+            className={({ isActive }) =>
+              [
+                "mb-1 flex items-center gap-3 rounded-lg border px-3 py-2.5 text-[13px] font-medium transition-colors",
+                isActive
+                  ? "border-line bg-surface-2 text-ink"
+                  : "border-transparent text-muted hover:bg-surface-2 hover:text-ink",
+              ].join(" ")
+            }
+          >
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-faint">
+              <ShieldCheck size={16} strokeWidth={1.8} />
+            </span>
+            <span className="min-w-0 flex-1 truncate">Administration</span>
+          </NavLink>
+        )}
+
         <Button
           plain
           size="sm"

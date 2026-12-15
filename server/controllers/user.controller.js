@@ -7,6 +7,15 @@ import generateToken from "../utils/generateToken.js";
 import { recordAudit } from "../utils/audit.js";
 import { BCRYPT_ROUNDS, validatePassword } from "../utils/password.js";
 import { publicUser } from "../utils/serializeUser.js";
+import { decryptSecret, encryptSecret } from "../utils/cryptoBox.js";
+import { generateTotpSecret, totpUri, verifyTotp } from "../utils/totp.js";
+import { revokeAllSessions } from "../services/session.service.js";
+import { assignPrivacyCode, readPrivacyCode } from "../services/privacyCode.service.js";
+import {
+  generateRecoveryCodes,
+  hashRecoveryCodes,
+  remainingRecoveryCodes,
+} from "../services/mfa.service.js";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -270,6 +279,12 @@ export const logoutAllSessions = async (req, res) => {
     user.tokenVersion = (user.tokenVersion || 0) + 1;
     await user.save();
 
+    // Also mark the device records as revoked.
+    await revokeAllSessions({
+      userId: user._id,
+      reason: "Signed out of all devices",
+    });
+
     await recordAudit({
       userId: user._id,
       action: "session.signed_out_all",
@@ -339,5 +354,308 @@ export const getAuditLog = async (req, res) => {
       success: false,
       message: "Internal Server Error",
     });
+  }
+};
+
+// ==========================
+// Two-factor authentication (authenticator app)
+// ==========================
+
+export const getMfaStatus = async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id).select(
+      "mfaEnabled mfaEnabledAt mfaRecoveryCodes"
+    );
+
+    if (!user) return res.status(404).json({ success: false, message: "User not found" });
+
+    return res.status(200).json({
+      success: true,
+      enabled: Boolean(user.mfaEnabled),
+      enabledAt: user.mfaEnabledAt || null,
+      recoveryCodesRemaining: remainingRecoveryCodes(user.mfaRecoveryCodes),
+    });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ success: false, message: "Internal Server Error" });
+  }
+};
+
+export const setupMfa = async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id);
+
+    if (!user) return res.status(404).json({ success: false, message: "User not found" });
+
+    if (user.mfaEnabled) {
+      return res.status(400).json({
+        success: false,
+        message: "Two-factor authentication is already enabled.",
+      });
+    }
+
+    const secret = generateTotpSecret();
+    user.mfaSecretEncrypted = encryptSecret(secret);
+    await user.save();
+
+    return res.status(200).json({
+      success: true,
+      secret,
+      otpauthUri: totpUri({ secret, account: user.email }),
+      message:
+        "Add the secret to your authenticator app, then confirm with a code.",
+    });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ success: false, message: "Internal Server Error" });
+  }
+};
+
+export const enableMfa = async (req, res) => {
+  try {
+    const code = String(req.body?.code || "").trim();
+    const user = await User.findById(req.user.id);
+
+    if (!user) return res.status(404).json({ success: false, message: "User not found" });
+
+    if (!user.mfaSecretEncrypted) {
+      return res.status(400).json({
+        success: false,
+        message: "Start the two-factor setup first.",
+      });
+    }
+
+    let valid = false;
+    try {
+      valid = verifyTotp(decryptSecret(user.mfaSecretEncrypted), code);
+    } catch {
+      valid = false;
+    }
+
+    if (!valid) {
+      return res.status(400).json({
+        success: false,
+        message: "That code is not valid. Check your authenticator app and try again.",
+      });
+    }
+
+    // Recovery codes are shown once; only their hashes are stored.
+    const recoveryCodes = generateRecoveryCodes();
+
+    user.mfaEnabled = true;
+    user.mfaEnabledAt = new Date();
+    user.mfaRecoveryCodes = hashRecoveryCodes(recoveryCodes);
+    await user.save();
+
+    await recordAudit({
+      userId: user._id,
+      action: "security.mfa_enabled",
+      category: "security",
+      description: "Two-factor authentication enabled",
+      req,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Two-factor authentication enabled.",
+      recoveryCodes,
+    });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ success: false, message: "Internal Server Error" });
+  }
+};
+
+// ==========================
+// Ladora Privacy Code (owner only)
+// ==========================
+
+export const getPrivacyCode = async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id);
+
+    if (!user) return res.status(404).json({ success: false, message: "User not found" });
+
+    let privacyCode = "";
+    try {
+      privacyCode = readPrivacyCode(user);
+    } catch {
+      privacyCode = "";
+    }
+
+    return res.status(200).json({
+      success: true,
+      privacyCode,
+      last4: user.privacyCodeLast4 || "",
+      issuedAt: user.privacyCodeIssuedAt || null,
+    });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ success: false, message: "Internal Server Error" });
+  }
+};
+
+export const regeneratePrivacyCode = async (req, res) => {
+  try {
+    const { password, mfaCode } = req.body || {};
+    const user = await User.findById(req.user.id);
+
+    if (!user) return res.status(404).json({ success: false, message: "User not found" });
+
+    if (!password || !(await bcrypt.compare(String(password), user.password))) {
+      return res.status(400).json({ success: false, message: "Your password is incorrect." });
+    }
+
+    if (user.mfaEnabled) {
+      let valid = false;
+      try {
+        valid = verifyTotp(decryptSecret(user.mfaSecretEncrypted), String(mfaCode || ""));
+      } catch {
+        valid = false;
+      }
+
+      if (!valid) {
+        return res.status(400).json({
+          success: false,
+          message: "Enter a valid authenticator code.",
+        });
+      }
+    }
+
+    const privacyCode = await assignPrivacyCode(user);
+    await user.save();
+
+    await recordAudit({
+      userId: user._id,
+      action: "security.privacy_code_regenerated",
+      category: "security",
+      description: "Ladora Privacy Code regenerated",
+      req,
+      metadata: { last4: user.privacyCodeLast4 },
+    });
+
+    return res.status(200).json({
+      success: true,
+      privacyCode,
+      message:
+        "New Privacy Code issued. The previous code no longer identifies your account.",
+    });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ success: false, message: "Internal Server Error" });
+  }
+};
+
+export const regenerateMfaRecoveryCodes = async (req, res) => {
+  try {
+    const { password, code } = req.body || {};
+    const user = await User.findById(req.user.id);
+
+    if (!user) return res.status(404).json({ success: false, message: "User not found" });
+
+    if (!user.mfaEnabled) {
+      return res.status(400).json({
+        success: false,
+        message: "Two-factor authentication is not enabled.",
+      });
+    }
+
+    if (!password || !(await bcrypt.compare(String(password), user.password))) {
+      return res.status(400).json({ success: false, message: "Your password is incorrect." });
+    }
+
+    let valid = false;
+    try {
+      valid = verifyTotp(decryptSecret(user.mfaSecretEncrypted), String(code || ""));
+    } catch {
+      valid = false;
+    }
+
+    if (!valid) {
+      return res.status(400).json({
+        success: false,
+        message: "Enter a valid authenticator code.",
+      });
+    }
+
+    const recoveryCodes = generateRecoveryCodes();
+    user.mfaRecoveryCodes = hashRecoveryCodes(recoveryCodes);
+    await user.save();
+
+    await recordAudit({
+      userId: user._id,
+      action: "security.mfa_recovery_regenerated",
+      category: "security",
+      description: "MFA recovery codes regenerated",
+      req,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "New recovery codes issued. The old codes no longer work.",
+      recoveryCodes,
+    });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ success: false, message: "Internal Server Error" });
+  }
+};
+
+export const disableMfa = async (req, res) => {
+  try {
+    const { password, code } = req.body || {};
+    const user = await User.findById(req.user.id);
+
+    if (!user) return res.status(404).json({ success: false, message: "User not found" });
+
+    if (!user.mfaEnabled) {
+      return res.status(400).json({
+        success: false,
+        message: "Two-factor authentication is not enabled.",
+      });
+    }
+
+    if (!password || !(await bcrypt.compare(String(password), user.password))) {
+      return res.status(400).json({
+        success: false,
+        message: "Your password is incorrect.",
+      });
+    }
+
+    let valid = false;
+    try {
+      valid = verifyTotp(decryptSecret(user.mfaSecretEncrypted), String(code || ""));
+    } catch {
+      valid = false;
+    }
+
+    if (!valid) {
+      return res.status(400).json({
+        success: false,
+        message: "Enter a valid authenticator code.",
+      });
+    }
+
+    user.mfaEnabled = false;
+    user.mfaSecretEncrypted = "";
+    user.mfaEnabledAt = undefined;
+    user.mfaRecoveryCodes = [];
+    await user.save();
+
+    await recordAudit({
+      userId: user._id,
+      action: "security.mfa_disabled",
+      category: "security",
+      description: "Two-factor authentication disabled",
+      req,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Two-factor authentication disabled.",
+    });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ success: false, message: "Internal Server Error" });
   }
 };

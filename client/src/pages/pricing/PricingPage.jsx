@@ -47,7 +47,7 @@ export default function PricingPage() {
   const { catalog, loading, error } = usePlans();
   const { user } = useAuth();
 
-  const [currency, setCurrency] = useState("USD");
+  const [currency, setCurrency] = useState("INR");
   const [months, setMonths] = useState(3);
 
   const selected = catalog?.intervals?.find((i) => i.months === months);

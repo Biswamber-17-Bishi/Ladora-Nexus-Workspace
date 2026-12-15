@@ -1,0 +1,26 @@
+# Version control / CI
+.git
+.github
+
+# Dependencies (installed inside the image)
+**/node_modules
+**/.venv
+**/venv
+**/__pycache__
+
+# Build output
+client/dist
+
+# Secrets and environment
+server/.env
+server/.env.*
+!.env.example
+
+# Runtime data
+uploads
+**/uploads
+**/generated
+*.log
+
+# Documentation
+*.md

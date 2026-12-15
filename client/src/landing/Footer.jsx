@@ -14,7 +14,12 @@ const footerNav = [
 
 export default function Footer() {
   return (
-    <footer className="border-t border-line bg-bg-deep/60">
+    <footer className="relative border-t border-line bg-bg-deep/60">
+      <div
+        className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-accent/40 to-transparent"
+        aria-hidden="true"
+      />
+
       <Container className="py-14">
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
           {/* Brand */}
