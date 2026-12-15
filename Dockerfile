@@ -2,6 +2,9 @@
 
 # ---------- Stage 1: build the React client ----------
 FROM node:22-bookworm-slim AS client-build
+# API origin baked into the built client (override with --build-arg).
+ARG VITE_API_URL=https://apilado.biswamber.cv/api
+ENV VITE_API_URL=$VITE_API_URL
 WORKDIR /app/client
 COPY client/package.json client/package-lock.json ./
 RUN npm ci
