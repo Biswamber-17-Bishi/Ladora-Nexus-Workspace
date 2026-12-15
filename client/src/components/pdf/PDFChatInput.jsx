@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { Send } from "lucide-react";
+
 import Button from "../ui/Button";
 import { fieldClass } from "../../styles/fieldClasses";
 
@@ -24,7 +26,7 @@ export default function PDFChatInput({
   return (
     <form
       onSubmit={handleSubmit}
-      className="mt-4 flex gap-3"
+      className="flex items-center gap-2"
     >
       <input
         type="text"
@@ -32,19 +34,24 @@ export default function PDFChatInput({
         onChange={(e) => setQuestion(e.target.value)}
         placeholder={
           disabled
-            ? "Select a PDF first..."
-            : "Ask anything about this PDF..."
+            ? "Select a document first…"
+            : "Ask anything about this PDF…"
         }
+        aria-label="Question about this PDF"
+        autoComplete="off"
         disabled={loading || disabled}
-        className={`flex-1 ${fieldClass}`}
+        className={`min-w-0 flex-1 ${fieldClass}`}
       />
 
       <Button
         plain
         type="submit"
-        disabled={loading || disabled}
+        disabled={loading || disabled || !question.trim()}
+        aria-label="Send question"
+        className="shrink-0"
+        rightIcon={loading ? undefined : <Send size={15} />}
       >
-        {loading ? "Thinking..." : "Send"}
+        {loading ? "Thinking…" : "Send"}
       </Button>
     </form>
   );

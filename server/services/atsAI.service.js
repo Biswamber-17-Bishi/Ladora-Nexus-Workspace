@@ -1,11 +1,12 @@
 import { GoogleGenAI } from "@google/genai";
 import { GEMINI_TEXT_MODEL } from "../config/geminiModel.js";
+import { languageInstruction } from "../utils/language.js";
 
 const ai = new GoogleGenAI({
   apiKey: process.env.GEMINI_API_KEY,
 });
 
-export const analyzeResume = async (resume) => {
+export const analyzeResume = async (resume, language) => {
   const prompt = `
 You are an ATS (Applicant Tracking System) expert.
 
@@ -43,6 +44,8 @@ Rules:
 - Do not wrap in markdown.
 - Score must be between 0 and 100.
 - Ratings must be between 1 and 10.
+
+${languageInstruction(language, { json: true })}
 `;
 
   const response = await ai.models.generateContent({

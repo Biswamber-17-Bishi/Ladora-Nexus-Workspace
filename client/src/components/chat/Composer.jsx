@@ -3,6 +3,7 @@ import { Mic, Paperclip, SendHorizonal, Square, Wrench } from "lucide-react";
 
 import useDictation from "./useDictation";
 import { getToolsStatus } from "../../services/chatService";
+import LanguageSelect from "../shared/LanguageSelect";
 
 const STYLE_OPTIONS = [
   { value: "standard", label: "Standard" },
@@ -113,7 +114,7 @@ export default function Composer({
                     {dictation.levels.map((lvl, i) => (
                       <span
                         key={i}
-                        className="w-[3px] rounded-full bg-red-400/80 transition-all duration-75"
+                        className="w-[3px] rounded-full bg-red-400/80 transition-[width] duration-75"
                         style={{ height: `${Math.max(10, lvl * 100)}%` }}
                       />
                     ))}
@@ -132,7 +133,7 @@ export default function Composer({
           )}
 
           <div className="flex items-center justify-between gap-2 px-3 pb-2.5 pt-1">
-            <div className="flex items-center gap-2 min-w-0">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
               <button
                 type="button"
                 title="Attach files (PDF, TXT, CSV, XLSX, images — max 10 MB)"
@@ -187,6 +188,7 @@ export default function Composer({
                   </option>
                 ))}
               </select>
+              <LanguageSelect id="chat-language" />
               <span className="relative">
                 <button
                   type="button"
@@ -258,7 +260,7 @@ export default function Composer({
                   </div>
                 )}
               </span>
-              <span className="hidden truncate text-[11px] text-faint sm:block">
+              <span className="hidden truncate text-[11px] text-faint xl:block">
                 Enter to send · Shift+Enter for a new line
               </span>
             </div>

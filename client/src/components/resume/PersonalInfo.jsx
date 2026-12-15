@@ -1,5 +1,48 @@
 import { fieldClass } from "../../styles/fieldClasses";
 
+const fields = [
+  {
+    name: "fullName",
+    label: "Full Name",
+    type: "text",
+    placeholder: "John Doe",
+    autoComplete: "name",
+  },
+  {
+    name: "email",
+    label: "Email",
+    type: "email",
+    placeholder: "john@example.com",
+    autoComplete: "email",
+  },
+  {
+    name: "phone",
+    label: "Phone",
+    type: "tel",
+    placeholder: "+91 9876543210",
+    autoComplete: "tel",
+  },
+  {
+    name: "address",
+    label: "Address",
+    type: "text",
+    placeholder: "Bhubaneswar, Odisha",
+    autoComplete: "street-address",
+  },
+  {
+    name: "linkedin",
+    label: "LinkedIn",
+    type: "url",
+    placeholder: "linkedin.com/in/username",
+  },
+  {
+    name: "github",
+    label: "GitHub",
+    type: "url",
+    placeholder: "github.com/username",
+  },
+];
+
 export default function PersonalInfo({ resumeData, setResumeData }) {
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -19,95 +62,31 @@ export default function PersonalInfo({ resumeData, setResumeData }) {
         Personal Information
       </h2>
 
-      {/* Full Name */}
-      <div>
-        <label className="mb-2 block text-sm text-muted">
-          Full Name
-        </label>
-        <input
-          type="text"
-          name="fullName"
-          value={resumeData.personalInfo.fullName}
-          onChange={handleChange}
-          placeholder="John Doe"
-          className={fieldClass}
-        />
-      </div>
+      {fields.map((field) => {
+        const id = `personal-${field.name}`;
 
-      {/* Email */}
-      <div>
-        <label className="mb-2 block text-sm text-muted">
-          Email
-        </label>
-        <input
-          type="email"
-          name="email"
-          value={resumeData.personalInfo.email}
-          onChange={handleChange}
-          placeholder="john@example.com"
-          className={fieldClass}
-        />
-      </div>
+        return (
+          <div key={field.name}>
+            <label
+              htmlFor={id}
+              className="mb-2 block text-sm text-muted"
+            >
+              {field.label}
+            </label>
 
-      {/* Phone */}
-      <div>
-        <label className="mb-2 block text-sm text-muted">
-          Phone
-        </label>
-        <input
-          type="text"
-          name="phone"
-          value={resumeData.personalInfo.phone}
-          onChange={handleChange}
-          placeholder="+91 9876543210"
-          className={fieldClass}
-        />
-      </div>
-
-      {/* Address */}
-      <div>
-        <label className="mb-2 block text-sm text-muted">
-          Address
-        </label>
-        <input
-          type="text"
-          name="address"
-          value={resumeData.personalInfo.address}
-          onChange={handleChange}
-          placeholder="Bhubaneswar, Odisha"
-          className={fieldClass}
-        />
-      </div>
-
-      {/* LinkedIn */}
-      <div>
-        <label className="mb-2 block text-sm text-muted">
-          LinkedIn
-        </label>
-        <input
-          type="text"
-          name="linkedin"
-          value={resumeData.personalInfo.linkedin}
-          onChange={handleChange}
-          placeholder="linkedin.com/in/username"
-          className={fieldClass}
-        />
-      </div>
-
-      {/* GitHub */}
-      <div>
-        <label className="mb-2 block text-sm text-muted">
-          GitHub
-        </label>
-        <input
-          type="text"
-          name="github"
-          value={resumeData.personalInfo.github}
-          onChange={handleChange}
-          placeholder="github.com/username"
-          className={fieldClass}
-        />
-      </div>
+            <input
+              id={id}
+              type={field.type}
+              name={field.name}
+              value={resumeData.personalInfo[field.name] || ""}
+              onChange={handleChange}
+              placeholder={field.placeholder}
+              autoComplete={field.autoComplete}
+              className={fieldClass}
+            />
+          </div>
+        );
+      })}
     </div>
   );
 }

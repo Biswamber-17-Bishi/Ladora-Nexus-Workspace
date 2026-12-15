@@ -1,36 +1,77 @@
-import { fieldClass, fieldAreaClass } from "../../styles/fieldClasses";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import toast from "react-hot-toast";
-
-import Button from "../../components/ui/Button";
 import {
-  Mail,
-  Sparkles,
+  Check,
   Copy,
+  CornerDownLeft,
+  Mail,
+  MailCheck,
+  PencilLine,
   RotateCcw,
+  Sparkles,
   Trash2,
+  User,
 } from "lucide-react";
 
+import PageHeader from "../../components/shared/PageHeader";
+import Panel from "../../components/shared/Panel";
+import ModuleShell from "../../components/shared/ModuleShell";
+import LanguageSelect from "../../components/shared/LanguageSelect";
+import Button from "../../components/ui/Button";
+import { fieldClass, fieldAreaClass } from "../../styles/fieldClasses";
 import BASE_URL from "../../services/api";
+import { getOutputLanguage } from "../../lib/outputLanguage";
+
+const TONES = [
+  { name: "Professional", hint: "Neutral and polished" },
+  { name: "Formal", hint: "Strict and respectful" },
+  { name: "Friendly", hint: "Warm and approachable" },
+  { name: "Polite", hint: "Considerate tone" },
+  { name: "Persuasive", hint: "Sells the ask" },
+  { name: "Confident", hint: "Direct and assured" },
+  { name: "Apologetic", hint: "Owns the mistake" },
+  { name: "Casual", hint: "Relaxed and brief" },
+];
+
+const PURPOSES = [
+  "Apply for an internship",
+  "Request a meeting",
+  "Follow up on an application",
+  "Thank the interviewer",
+  "Ask for a deadline extension",
+  "Introduce myself to a client",
+];
+
+const EMPTY_FORM = {
+  recipient: "",
+  purpose: "",
+  context: "",
+  tone: "Professional",
+};
 
 export default function EmailGenerator() {
-  const [formData, setFormData] = useState({
-    recipient: "",
-    purpose: "",
-    context: "",
-    tone: "Professional",
-  });
-
+  const [formData, setFormData] = useState(EMPTY_FORM);
   const [generatedEmail, setGeneratedEmail] = useState({
     subject: "",
     body: "",
   });
-
   const [loading, setLoading] = useState(false);
+  const [editing, setEditing] = useState(false);
 
-  // ==========================
-  // Handle Form Change
-  // ==========================
+  const hasEmail = Boolean(generatedEmail.body);
+
+  const stats = useMemo(() => {
+    const words = generatedEmail.body.trim()
+      ? generatedEmail.body.trim().split(/\s+/).length
+      : 0;
+
+    return {
+      words,
+      characters: generatedEmail.body.length,
+      readTime: Math.max(1, Math.round(words / 200)),
+    };
+  }, [generatedEmail.body]);
+
   const handleChange = (e) => {
     const { name, value } = e.target;
 
@@ -59,47 +100,44 @@ export default function EmailGenerator() {
         return;
       }
 
-      const response = await fetch(
-        `${BASE_URL}/email/generate`,
-        {
-          method: "POST",
+      const response = await fetch(`${BASE_URL}/email/generate`, {
+        method: "POST",
 
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
 
-          body: JSON.stringify(formData),
-        }
-      );
+        body: JSON.stringify({
+          ...formData,
+          language: getOutputLanguage(),
+        }),
+      });
 
       const result = await response.json();
 
       if (!response.ok || !result.success) {
-        throw new Error(
-          result.message || "Failed to generate email."
-        );
+        throw new Error(result.message || "Failed to generate email.");
       }
 
       setGeneratedEmail({
         subject: result.email?.subject || "",
         body: result.email?.body || "",
       });
+      setEditing(false);
 
       toast.success("Email generated successfully!");
     } catch (error) {
       console.error("Email Generation Error:", error);
 
-      toast.error(
-        error.message || "Failed to generate email."
-      );
+      toast.error(error.message || "Failed to generate email.");
     } finally {
       setLoading(false);
     }
   };
 
   // ==========================
-  // Copy Subject
+  // Copy
   // ==========================
   const copySubject = async () => {
     if (!generatedEmail.subject) {
@@ -107,16 +145,14 @@ export default function EmailGenerator() {
       return;
     }
 
-    await navigator.clipboard.writeText(
-      generatedEmail.subject
-    );
-
-    toast.success("Subject copied!");
+    try {
+      await navigator.clipboard.writeText(generatedEmail.subject);
+      toast.success("Subject copied!");
+    } catch {
+      toast.error("Could not copy subject.");
+    }
   };
 
-  // ==========================
-  // Copy Complete Email
-  // ==========================
   const copyEmail = async () => {
     if (!generatedEmail.body) {
       toast.error("No email to copy.");
@@ -127,155 +163,209 @@ export default function EmailGenerator() {
       ? `Subject: ${generatedEmail.subject}\n\n${generatedEmail.body}`
       : generatedEmail.body;
 
-    await navigator.clipboard.writeText(email);
-
-    toast.success("Email copied!");
+    try {
+      await navigator.clipboard.writeText(email);
+      toast.success("Email copied!");
+    } catch {
+      toast.error("Could not copy email.");
+    }
   };
 
-  // ==========================
-  // Clear Everything
-  // ==========================
   const handleClear = () => {
-    setFormData({
-      recipient: "",
-      purpose: "",
-      context: "",
-      tone: "Professional",
-    });
+    setFormData(EMPTY_FORM);
 
     setGeneratedEmail({
       subject: "",
       body: "",
     });
+    setEditing(false);
 
     toast.success("Email cleared.");
   };
 
+  // Enter generates from any field; Shift+Enter keeps a new line in the
+  // context box so multi-line notes still work.
+  const handleFieldKeyDown = (e) => {
+    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+      e.preventDefault();
+      if (!loading) handleGenerate();
+    }
+  };
+
   return (
-    <>
-      <div className="space-y-6">
-        {/* ==========================
-            Header
-        ========================== */}
-        <div className="rounded-card border border-line bg-surface-1 p-8 shadow-xl">
-          <div className="flex items-center gap-4">
-            <div className="rounded-2xl bg-accent/10 p-3">
-              <Mail
-                size={32}
-                className="text-cyan"
-              />
-            </div>
+    <ModuleShell module="email" className="space-y-6 text-ink">
+      <PageHeader
+        eyebrow="Correspondence"
+        icon={Mail}
+        title="Write the email, not the draft"
+        description="Give the assistant a recipient, a purpose, and any context. It drafts the subject and body; you refine the details."
+        actions={
+          <>
+            <LanguageSelect id="email-language" />
+            {hasEmail && (
+              <Button
+                plain
+                variant="secondary"
+                size="md"
+                onClick={handleGenerate}
+                disabled={loading}
+                loading={loading}
+                leftIcon={<RotateCcw size={16} />}
+              >
+                Regenerate
+              </Button>
+            )}
+          </>
+        }
+      />
 
-            <div>
-              <h1 className="text-3xl font-bold tracking-tight text-ink sm:text-4xl">
-                AI Email Generator
-              </h1>
-
-              <p className="mt-2 text-muted">
-                Create professional emails using AI in
-                seconds.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* ==========================
-            Main Layout
-        ========================== */}
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-          {/* ==========================
-              LEFT - Email Details
-          ========================== */}
-          <div className="rounded-card border border-line bg-surface-1 p-6 shadow-xl">
-            <h2 className="mb-6 text-xl font-semibold text-ink">
-              Email Details
-            </h2>
-
-            <div className="space-y-5">
-              {/* Recipient */}
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
+        {/* Composer form */}
+        <div className="space-y-4">
+          <Panel
+            icon={PencilLine}
+            title="Email details"
+            description="The clearer the purpose, the tighter the draft."
+          >
+            <div className="space-y-4">
               <div>
-                <label className="mb-2 block text-sm font-medium text-muted">
+                <label
+                  htmlFor="email-recipient"
+                  className="mb-1.5 block text-xs font-medium text-muted"
+                >
                   Recipient
                 </label>
 
-                <input
-                  type="text"
-                  name="recipient"
-                  value={formData.recipient}
-                  onChange={handleChange}
-                  className={fieldClass}
-                  placeholder="HR Manager, Professor, Client..."
-                />
+                <div className="relative">
+                  <User
+                    size={15}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-faint"
+                  />
+                  <input
+                    id="email-recipient"
+                    type="text"
+                    name="recipient"
+                    value={formData.recipient}
+                    onChange={handleChange}
+                    onKeyDown={handleFieldKeyDown}
+                    className={`${fieldClass} pl-9`}
+                    placeholder="HR Manager, professor, client…"
+                  />
+                </div>
               </div>
 
-              {/* Purpose */}
               <div>
-                <label className="mb-2 block text-sm font-medium text-muted">
-                  Email Purpose *
+                <label
+                  htmlFor="email-purpose"
+                  className="mb-1.5 block text-xs font-medium text-muted"
+                >
+                  Purpose <span className="text-red-400">*</span>
                 </label>
 
                 <input
+                  id="email-purpose"
                   type="text"
                   name="purpose"
                   value={formData.purpose}
                   onChange={handleChange}
+                  onKeyDown={handleFieldKeyDown}
                   className={fieldClass}
-                  placeholder="Apply for an internship..."
+                  placeholder="Apply for the frontend internship"
+                  aria-required="true"
                 />
+
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {PURPOSES.map((item) => (
+                    <button
+                      key={item}
+                      type="button"
+                      onClick={() =>
+                        setFormData((prev) => ({ ...prev, purpose: item }))
+                      }
+                      className={`rounded-full border px-2.5 py-1 text-[11px] transition-colors ${
+                        formData.purpose === item
+                          ? "module-chip"
+                          : "border-line bg-surface-2/50 text-faint hover:border-[var(--module-ring)] hover:text-ink"
+                      }`}
+                    >
+                      {item}
+                    </button>
+                  ))}
+                </div>
               </div>
 
-              {/* Tone */}
               <div>
-                <label className="mb-2 block text-sm font-medium text-muted">
-                  Tone
-                </label>
-
-                <select
-                  name="tone"
-                  value={formData.tone}
-                  onChange={handleChange}
-                  className={fieldClass}
+                <p
+                  id="email-tone-label"
+                  className="mb-1.5 text-xs font-medium text-muted"
                 >
-                  <option>Professional</option>
-                  <option>Formal</option>
-                  <option>Friendly</option>
-                  <option>Polite</option>
-                  <option>Persuasive</option>
-                  <option>Confident</option>
-                  <option>Apologetic</option>
-                  <option>Casual</option>
-                </select>
+                  Tone
+                </p>
+
+                <div
+                  role="group"
+                  aria-labelledby="email-tone-label"
+                  className="flex flex-wrap gap-1.5"
+                >
+                  {TONES.map((tone) => {
+                    const active = formData.tone === tone.name;
+
+                    return (
+                      <button
+                        key={tone.name}
+                        type="button"
+                        onClick={() =>
+                          setFormData((prev) => ({ ...prev, tone: tone.name }))
+                        }
+                        aria-pressed={active}
+                        title={tone.hint}
+                        className={`inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+                          active
+                            ? "module-chip"
+                            : "border-line bg-surface-2/50 text-muted hover:border-[var(--module-ring)] hover:text-ink"
+                        }`}
+                      >
+                        {active && <Check size={11} aria-hidden="true" />}
+                        {tone.name}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
-              {/* Context */}
               <div>
-                <label className="mb-2 block text-sm font-medium text-muted">
-                  Additional Context
+                <label
+                  htmlFor="email-context"
+                  className="mb-1.5 block text-xs font-medium text-muted"
+                >
+                  Additional context
                 </label>
 
                 <textarea
-                  rows={8}
+                  id="email-context"
+                  rows={6}
                   name="context"
                   value={formData.context}
                   onChange={handleChange}
+                  onKeyDown={handleFieldKeyDown}
                   className={fieldAreaClass}
-                  placeholder="Provide important information that should be included in the email..."
+                  placeholder="Anything the email must mention — dates, links, achievements, constraints…"
                 />
               </div>
 
-              {/* Buttons */}
-              <div className="flex flex-wrap gap-3">
+              <div className="flex flex-wrap gap-2 pt-1">
                 <Button
                   plain
+                  variant="module"
                   type="button"
                   onClick={handleGenerate}
                   disabled={loading}
+                  loading={loading}
+                  leftIcon={<Sparkles size={17} />}
                   className="flex-1"
-                  leftIcon={<Sparkles size={19} />}
                 >
-                  {loading
-                    ? "Generating..."
-                    : "Generate Email"}
+                  {loading ? "Generating…" : hasEmail ? "Generate again" : "Generate email"}
                 </Button>
 
                 <Button
@@ -283,93 +373,123 @@ export default function EmailGenerator() {
                   variant="secondary"
                   type="button"
                   onClick={handleClear}
-                  leftIcon={<Trash2 size={18} />}
+                  leftIcon={<Trash2 size={16} />}
                 >
                   Clear
                 </Button>
               </div>
             </div>
-          </div>
+          </Panel>
 
-          {/* ==========================
-              RIGHT - Generated Email
-          ========================== */}
-          <div className="rounded-card border border-line bg-surface-1 p-6 shadow-xl">
-            <div className="mb-6 flex items-center justify-between">
-              <h2 className="text-xl font-semibold text-ink">
-                Generated Email
-              </h2>
+          <p className="px-1 text-xs leading-5 text-faint">
+            <span className="font-medium" style={{ color: "var(--module-text)" }}>
+              Tip:
+            </span>{" "}
+            mention the role, company, and one concrete reason you fit — the
+            assistant will weave it into the draft. Press{" "}
+            <span className="font-medium text-muted">Enter</span> to generate,
+            or <span className="font-medium text-muted">Shift+Enter</span> for a
+            new line.
+          </p>
+        </div>
 
-              {generatedEmail.body && (
+        {/* Preview */}
+        <Panel
+          icon={MailCheck}
+          title="Preview"
+          description={
+            hasEmail
+              ? "Rendered exactly as it will read in an inbox."
+              : "Your generated email will be previewed here."
+          }
+          actions={
+            hasEmail && (
+              <>
                 <Button
                   plain
-                  type="button"
-                  onClick={handleGenerate}
-                  disabled={loading}
                   variant="ghost"
                   size="sm"
-                  leftIcon={<RotateCcw size={16} />}
+                  onClick={() => setEditing((prev) => !prev)}
+                  leftIcon={editing ? <MailCheck size={15} /> : <PencilLine size={15} />}
                 >
-                  Regenerate
+                  {editing ? "Preview" : "Edit"}
                 </Button>
-              )}
-            </div>
+                <Button
+                  plain
+                  variant="moduleSoft"
+                  size="sm"
+                  onClick={copyEmail}
+                  leftIcon={<Copy size={15} />}
+                >
+                  Copy
+                </Button>
+              </>
+            )
+          }
+        >
+          {hasEmail ? (
+            <div className="space-y-4">
+              {/* Header row */}
+              <div className="overflow-hidden rounded-xl border border-line bg-bg-deep/40">
+                <div className="flex flex-wrap items-start justify-between gap-2 border-b border-line px-4 py-3">
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-faint">
+                      Subject
+                    </p>
 
-            <div className="space-y-5">
-              {/* Subject */}
-              <div>
-                <div className="mb-2 flex items-center justify-between">
-                  <label className="text-sm font-medium text-muted">
-                    Subject
-                  </label>
+                    {editing ? (
+                      <input
+                        aria-label="Email subject"
+                        type="text"
+                        value={generatedEmail.subject}
+                        onChange={(e) =>
+                          setGeneratedEmail((prev) => ({
+                            ...prev,
+                            subject: e.target.value,
+                          }))
+                        }
+                        className="mt-1 w-full border-0 bg-transparent p-0 text-sm font-semibold text-ink outline-none placeholder:text-faint"
+                        placeholder="Subject line"
+                      />
+                    ) : (
+                      <p className="mt-1 break-words text-sm font-semibold text-ink">
+                        {generatedEmail.subject || "No subject"}
+                      </p>
+                    )}
+                  </div>
 
-                  <Button
-                    plain
+                  <button
                     type="button"
-                    variant="ghost"
-                    size="sm"
                     onClick={copySubject}
-                    leftIcon={<Copy size={15} />}
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-faint transition-colors hover:bg-surface-2 hover:text-ink"
+                    aria-label="Copy subject"
+                    title="Copy subject"
                   >
-                    Copy
-                  </Button>
+                    <Copy size={14} />
+                  </button>
                 </div>
 
-                <input
-                  type="text"
-                  value={generatedEmail.subject}
-                  onChange={(e) =>
-                    setGeneratedEmail((prev) => ({
-                      ...prev,
-                      subject: e.target.value,
-                    }))
-                  }
-                  className={fieldClass}
-                  placeholder="AI generated subject will appear here..."
-                />
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 text-[11px] text-faint">
+                  <span className="inline-flex items-center gap-1.5">
+                    <User size={12} aria-hidden="true" />
+                    {formData.recipient || "Recipient"}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Mail size={12} aria-hidden="true" />
+                    {formData.tone}
+                  </span>
+                  <span className="ml-auto inline-flex items-center gap-1.5">
+                    <CornerDownLeft size={12} aria-hidden="true" />
+                    {stats.words} words · {stats.readTime} min read
+                  </span>
+                </div>
               </div>
 
               {/* Body */}
-              <div>
-                <div className="mb-2 flex items-center justify-between">
-                  <label className="text-sm font-medium text-muted">
-                    Email Body
-                  </label>
-
-                  <Button
-                    plain
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={copyEmail}
-                    leftIcon={<Copy size={15} />}
-                  >
-                    Copy Email
-                  </Button>
-                </div>
-
+              {editing ? (
                 <textarea
-                  rows={20}
+                  aria-label="Email body"
+                  rows={18}
                   value={generatedEmail.body}
                   onChange={(e) =>
                     setGeneratedEmail((prev) => ({
@@ -377,33 +497,42 @@ export default function EmailGenerator() {
                       body: e.target.value,
                     }))
                   }
-                  className={fieldClass}
-                  placeholder="Your generated email will appear here..."
+                  className={`${fieldAreaClass} font-[inherit]`}
+                  placeholder="Your email body"
                 />
-              </div>
-
-              {/* Empty State */}
-              {!generatedEmail.body && (
-                <div className="rounded-2xl border border-dashed border-line bg-surface-2/40 p-8 text-center">
-                  <Mail
-                    size={38}
-                    className="mx-auto mb-3 text-faint"
-                  />
-
-                  <p className="font-medium text-muted">
-                    Your email will appear here
-                  </p>
-
-                  <p className="mt-1 text-sm text-faint">
-                    Enter the email details and click
-                    Generate Email.
-                  </p>
+              ) : (
+                <div className="min-h-[340px] whitespace-pre-wrap break-words rounded-xl border border-line bg-surface-1 px-4 py-4 text-sm leading-7 text-muted">
+                  {generatedEmail.body}
                 </div>
               )}
+
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-faint">
+                <span>{stats.characters} characters</span>
+                <span className="inline-flex items-center gap-1.5 font-medium" style={{ color: "var(--module-text)" }}>
+                  <Sparkles size={12} aria-hidden="true" />
+                  Draft ready
+                </span>
+              </div>
             </div>
-          </div>
-        </div>
+          ) : (
+            <div className="flex min-h-[420px] flex-col items-center justify-center rounded-xl border border-dashed border-line bg-bg-deep/30 px-6 py-12 text-center">
+              <span className="module-icon mb-5 flex h-14 w-14 items-center justify-center rounded-2xl">
+                <Mail size={26} aria-hidden="true" />
+              </span>
+
+              <p className="text-base font-semibold text-ink">
+                No draft yet
+              </p>
+              <p className="mt-1 max-w-sm text-sm leading-6 text-faint">
+                Fill in the details on the left and hit{" "}
+                <strong className="font-semibold text-muted">Generate email</strong>{" "}
+                — you&apos;ll get a subject line and a full body you can edit
+                inline.
+              </p>
+            </div>
+          )}
+        </Panel>
       </div>
-    </>
+    </ModuleShell>
   );
 }

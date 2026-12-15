@@ -34,11 +34,13 @@ export default function Card({
     <div
       className={twMerge(
         clsx(
-          "rounded-card transition-all duration-200",
+          // Animate only compositor-friendly properties (transform,
+          // border-color, box-shadow) instead of `transition-all`.
+          "rounded-card transition-[transform,border-color,box-shadow,background-color] duration-200",
           variants[variant] || variants.default,
           paddings[padding] || paddings.md,
           hover &&
-            "hover:-translate-y-1 hover:border-accent/30 hover:shadow-raised",
+            "hover:-translate-y-0.5 hover:border-accent/30 hover:shadow-raised motion-reduce:hover:translate-y-0",
           className
         )
       )}

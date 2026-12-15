@@ -1,7 +1,7 @@
 import { useLocation } from "react-router-dom";
 import { Menu, LogOut } from "lucide-react";
 
-import { useAuth } from "../../context/AuthContext";
+import { useAuth } from "../../context/auth";
 import { menuItems } from "./menuItems";
 import Button from "../ui/Button";
 
@@ -45,11 +45,11 @@ export default function Topbar({ onMenuClick }) {
         <Menu size={20} />
       </Button>
 
-      {/* Title */}
+      {/* Title — a label, not a second <h1> (each page owns its heading) */}
       <div className="min-w-0 flex-1">
-        <h1 className="truncate text-lg font-semibold text-ink sm:text-xl">
+        <p className="truncate text-lg font-semibold tracking-tight text-ink sm:text-xl">
           {title}
-        </h1>
+        </p>
         <p className="hidden truncate text-xs text-muted sm:block">
           {greeting}, {name}
         </p>

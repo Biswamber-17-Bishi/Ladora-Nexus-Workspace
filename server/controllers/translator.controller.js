@@ -7,6 +7,7 @@ export const translate = async (req, res) => {
       text,
       sourceLanguage = "auto",
       targetLanguage,
+      save = true,
     } = req.body;
 
     if (!text || !targetLanguage) {
@@ -21,6 +22,20 @@ export const translate = async (req, res) => {
       sourceLanguage,
       targetLanguage
     );
+
+    // Some modules (e.g. dataset answers) use this endpoint internally and
+    // should not clutter the user's translation history.
+    if (!save) {
+      return res.status(200).json({
+        success: true,
+        translation: {
+          sourceLanguage,
+          targetLanguage,
+          originalText: text,
+          translatedText,
+        },
+      });
+    }
 
     const translation = await Translation.create({
       user: req.user._id,

@@ -1,5 +1,6 @@
 import { GoogleGenAI } from "@google/genai";
 import { GEMINI_TEXT_MODEL } from "../config/geminiModel.js";
+import { languageInstruction } from "../utils/language.js";
 
 const ai = new GoogleGenAI({
   apiKey: process.env.GEMINI_API_KEY,
@@ -8,6 +9,7 @@ const ai = new GoogleGenAI({
 export const generateSkills = async ({
   jobTitle,
   summary,
+  language,
 }) => {
   const prompt = `
 You are an ATS Resume Expert.
@@ -20,6 +22,8 @@ Rules:
 - No explanation.
 - No markdown.
 - Skills must be ATS-friendly.
+
+${languageInstruction(language)}
 
 Job Title:
 ${jobTitle}

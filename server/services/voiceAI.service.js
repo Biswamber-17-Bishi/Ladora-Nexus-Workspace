@@ -6,6 +6,7 @@ import { generateResponse } from "./gemini.service.js";
 export const generateVoiceResponse = async ({
   message,
   conversation = [],
+  language,
 }) => {
   try {
     // ==========================
@@ -29,7 +30,7 @@ export const generateVoiceResponse = async ({
     // ==========================
     // Generate AI Response
     // ==========================
-    const reply = await generateResponse(messages);
+    const reply = await generateResponse(messages, { language });
 
     if (!reply || !reply.trim()) {
       throw new Error("AI returned an empty response.");

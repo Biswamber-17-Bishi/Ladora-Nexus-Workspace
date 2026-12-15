@@ -6,7 +6,7 @@ import { generateResumeSummary } from "../services/resumeAI.service.js";
  */
 export const generateResumeSummaryController = async (req, res) => {
   try {
-    const { jobTitle, experience, skills } = req.body;
+    const { jobTitle, experience, skills, language } = req.body;
 
     if (!jobTitle) {
       return res.status(400).json({
@@ -19,6 +19,7 @@ export const generateResumeSummaryController = async (req, res) => {
       jobTitle,
       experience,
       skills,
+      language,
     });
 
     return res.status(200).json({

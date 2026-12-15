@@ -1,4 +1,5 @@
 import { fieldClass, fieldAreaClass } from "../../styles/fieldClasses";
+import { Sparkles } from "lucide-react";
 import { useState } from "react";
 import toast from "react-hot-toast";
 import { generateAISummary } from "../../services/resumeService";
@@ -95,11 +96,15 @@ export default function SummarySection({
 
       {/* Job Title */}
       <div>
-        <label className="mb-2 block text-sm text-muted">
+        <label
+          htmlFor="resume-job-title"
+          className="mb-2 block text-sm text-muted"
+        >
           Job Title
         </label>
 
         <input
+          id="resume-job-title"
           type="text"
           className={fieldClass}
           placeholder="Full Stack Developer"
@@ -115,9 +120,9 @@ export default function SummarySection({
 
       {/* Experience Information */}
       <div>
-        <label className="mb-2 block text-sm text-muted">
+        <p className="mb-2 block text-sm text-muted">
           Experience
-        </label>
+        </p>
 
         <div className="rounded-xl border border-line bg-surface-2 px-4 py-3 text-sm text-muted">
           {experiences.length === 0
@@ -135,11 +140,15 @@ export default function SummarySection({
 
       {/* Skills */}
       <div>
-        <label className="mb-2 block text-sm text-muted">
+        <label
+          htmlFor="resume-skills"
+          className="mb-2 block text-sm text-muted"
+        >
           Skills
         </label>
 
         <input
+          id="resume-skills"
           type="text"
           className={fieldClass}
           placeholder="React, Node.js, MongoDB"
@@ -164,19 +173,24 @@ export default function SummarySection({
         onClick={handleGenerate}
         disabled={loading}
         fullWidth
+        leftIcon={<Sparkles size={18} />}
       >
         {loading
           ? "Generating..."
-          : "✨ Generate AI Summary"}
+          : "Generate AI Summary"}
       </Button>
 
       {/* Summary */}
       <div>
-        <label className="mb-2 block text-sm text-muted">
+        <label
+          htmlFor="resume-summary"
+          className="mb-2 block text-sm text-muted"
+        >
           Professional Summary
         </label>
 
         <textarea
+          id="resume-summary"
           rows={8}
           className={fieldAreaClass}
           placeholder="Your professional summary..."

@@ -8,7 +8,7 @@ export default function NotFound() {
   const navigate = useNavigate();
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-bg px-4 text-ink">
+    <div className="flex min-h-dvh items-center justify-center bg-bg px-4 text-ink">
       <EmptyState
         icon={Compass}
         title="Page not found"

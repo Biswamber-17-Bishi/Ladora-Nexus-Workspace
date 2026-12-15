@@ -157,7 +157,7 @@ export default function ProjectsSection({
           >
             {loadingIndex === index
               ? "Generating..."
-              : "✨ AI Generate Description"}
+              : "AI Generate Description"}
           </Button>
 
           <textarea

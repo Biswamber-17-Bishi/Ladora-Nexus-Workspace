@@ -1,7 +1,13 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import clsx from "clsx";
 import { twMerge } from "tailwind-merge";
+
+const sizes = {
+  sm: "h-10 text-sm",
+  md: "h-11 text-sm",
+  lg: "h-12 text-base",
+};
 
 export default function Input({
   type = "text",
@@ -22,6 +28,7 @@ export default function Input({
   ...props
 }) {
   const [showPassword, setShowPassword] = useState(false);
+  const generatedId = useId();
 
   const isPassword = type === "password";
   const inputType = isPassword
@@ -30,13 +37,9 @@ export default function Input({
       : "password"
     : type;
 
-  const inputId = id || name;
-
-  const sizes = {
-    sm: "h-10 text-sm",
-    md: "h-11 text-sm",
-    lg: "h-12 text-base",
-  };
+  const inputId = id || name || generatedId;
+  const messageId = `${inputId}-message`;
+  const showMessage = Boolean(error || helperText);
 
   return (
     <div className={clsx("w-full", className)}>
@@ -47,7 +50,9 @@ export default function Input({
         >
           {label}
           {required && (
-            <span className="ml-1 text-red-400">*</span>
+            <span className="ml-1 text-red-400" aria-hidden="true">
+              *
+            </span>
           )}
         </label>
       )}
@@ -57,6 +62,7 @@ export default function Input({
           <Icon
             size={18}
             className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted"
+            aria-hidden="true"
           />
         )}
 
@@ -69,9 +75,12 @@ export default function Input({
           placeholder={placeholder}
           autoComplete={autoComplete}
           disabled={disabled}
+          required={required}
           aria-invalid={!!error}
+          aria-required={required || undefined}
+          aria-describedby={showMessage ? messageId : undefined}
           className={twMerge(clsx(
-            "w-full rounded-xl border border-line bg-surface-2 px-4 text-ink placeholder:text-faint transition-all duration-200",
+            "w-full rounded-xl border border-line bg-surface-2 px-4 text-ink placeholder:text-faint transition-[color,background-color,border-color,box-shadow] duration-200",
             "focus:border-accent/70 focus:outline-none focus:ring-2 focus:ring-accent/25",
             "disabled:cursor-not-allowed disabled:opacity-60",
             Icon && "pl-11",
@@ -85,31 +94,34 @@ export default function Input({
         {isPassword && (
           <button
             type="button"
-            tabIndex={-1}
             onClick={() => setShowPassword((prev) => !prev)}
             aria-label={
               showPassword ? "Hide password" : "Show password"
             }
-            className="absolute right-4 top-1/2 -translate-y-1/2 text-muted transition-colors hover:text-ink"
+            aria-pressed={showPassword}
+            className="absolute right-3 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-muted transition-colors hover:text-ink"
           >
             {showPassword ? (
-              <EyeOff size={18} />
+              <EyeOff size={18} aria-hidden="true" />
             ) : (
-              <Eye size={18} />
+              <Eye size={18} aria-hidden="true" />
             )}
           </button>
         )}
       </div>
 
-      {error ? (
-        <p className="mt-2 text-sm text-red-400">
-          {error}
+      {showMessage && (
+        <p
+          id={messageId}
+          role={error ? "alert" : undefined}
+          className={clsx(
+            "mt-2 text-sm",
+            error ? "text-red-400" : "text-faint"
+          )}
+        >
+          {error || helperText}
         </p>
-      ) : helperText ? (
-        <p className="mt-2 text-sm text-faint">
-          {helperText}
-        </p>
-      ) : null}
+      )}
     </div>
   );
 }

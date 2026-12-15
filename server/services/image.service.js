@@ -2,6 +2,8 @@ import fs from "fs";
 import path from "path";
 import crypto from "crypto";
 import Image from "../models/Image.js";
+import { askGemini } from "./gemini.service.js";
+import { resolveLanguage } from "../utils/language.js";
 
 // Directory where edited (img2img) results are stored so user history
 // stays permanent — Pollinations' hosted media URLs expire (~30 days).
@@ -9,6 +11,35 @@ const IMAGE_OUTPUT_DIR = "uploads/images";
 if (!fs.existsSync(IMAGE_OUTPUT_DIR)) {
   fs.mkdirSync(IMAGE_OUTPUT_DIR, { recursive: true });
 }
+
+/**
+ * Image models work best with English prompts. When the user writes in
+ * another language we translate to English for the generation request while
+ * keeping the original text on the saved record. Translation failure is
+ * non-fatal: the original prompt is still attempted.
+ */
+const englishPrompt = async (prompt, language) => {
+  if (resolveLanguage(language).code === "en") return prompt;
+
+  try {
+    const translated = await askGemini(`
+Translate the following image-generation prompt into vivid, natural English.
+
+Rules:
+- Keep every visual detail, subject, style, and mood.
+- Do not add commentary, quotes, or explanations.
+- Return ONLY the translated prompt.
+
+Prompt:
+${prompt}
+`);
+
+    return translated?.trim() || prompt;
+  } catch (error) {
+    console.error("Image prompt translation failed:", error.message);
+    return prompt;
+  }
+};
 
 /**
  * Aspect Ratio → Width & Height
@@ -38,12 +69,14 @@ export const generateImage = async ({
   prompt,
   style = "Realistic",
   aspectRatio = "1:1",
+  language,
 }) => {
   if (!prompt?.trim()) {
     throw new Error("Prompt is required.");
   }
 
-  const enhancedPrompt = `${prompt}, ${style}, ultra realistic, highly detailed, masterpiece, cinematic lighting, sharp focus`;
+  const basePrompt = await englishPrompt(prompt, language);
+  const enhancedPrompt = `${basePrompt}, ${style}, ultra realistic, highly detailed, masterpiece, cinematic lighting, sharp focus`;
 
   const { width, height } = getImageSize(aspectRatio);
 
@@ -133,6 +166,7 @@ export const editImage = async ({
   style = "Realistic",
   aspectRatio = "1:1",
   file,
+  language,
 }) => {
   if (!prompt?.trim()) {
     const error = new Error("Prompt is required.");
@@ -160,7 +194,8 @@ export const editImage = async ({
     // flux.2-klein-4b: honors the size param, healthy, 60 rpm, free (verified)
     "black-forest-labs/flux.2-klein-4b";
 
-  const enhancedPrompt = `${prompt}, ${style}, ultra realistic, highly detailed, masterpiece, cinematic lighting, sharp focus`;
+  const basePrompt = await englishPrompt(prompt, language);
+  const enhancedPrompt = `${basePrompt}, ${style}, ultra realistic, highly detailed, masterpiece, cinematic lighting, sharp focus`;
 
   const form = new FormData();
   form.append("model", model);

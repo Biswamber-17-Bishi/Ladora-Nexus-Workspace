@@ -20,7 +20,7 @@ export default function NavLogo({ size = "md", showText = true }) {
         config.gap
       )}
     >
-      <LogoMark className={clsx("shrink-0 text-ink", config.mark)} />
+      <LogoMark decorative className={clsx("shrink-0 text-ink", config.mark)} />
 
       {showText && (
         <span className="leading-tight">

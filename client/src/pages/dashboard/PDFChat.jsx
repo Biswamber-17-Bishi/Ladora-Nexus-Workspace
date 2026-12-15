@@ -1,13 +1,34 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
+import {
+  BookOpen,
+  Briefcase,
+  FileText,
+  HelpCircle,
+  Layers,
+  MessagesSquare,
+  Sparkles,
+} from "lucide-react";
+
 import pdfService from "../../services/pdfService";
 
-import UploadBox from "../../components/pdf/UploadBox";
+import PageHeader from "../../components/shared/PageHeader";
+import ModuleShell from "../../components/shared/ModuleShell";
+import LanguageSelect from "../../components/shared/LanguageSelect";
 import PDFSidebar from "../../components/pdf/PDFSidebar";
 import PDFViewer from "../../components/pdf/PDFViewer";
 import PDFChatWindow from "../../components/pdf/PDFChatWindow";
 import PDFChatInput from "../../components/pdf/PDFChatInput";
 import StudyToolkit from "../../components/pdf/StudyToolkit";
+
+const PANEL_TABS = [
+  { id: "chat", label: "Chat", icon: MessagesSquare },
+  { id: "summary", label: "Summary", icon: Sparkles },
+  { id: "notes", label: "Notes", icon: BookOpen },
+  { id: "mcq", label: "MCQs", icon: HelpCircle },
+  { id: "interview", label: "Interview", icon: Briefcase },
+  { id: "flashcards", label: "Cards", icon: Layers },
+];
 
 export default function PDFChat() {
   const [pdfs, setPdfs] = useState([]);
@@ -31,11 +52,9 @@ export default function PDFChat() {
   const [uploading, setUploading] = useState(false);
   const [chatLoading, setChatLoading] = useState(false);
 
-  useEffect(() => {
-    fetchPDFs();
-  }, []);
+  const [panelTab, setPanelTab] = useState("chat");
 
-  const fetchPDFs = async () => {
+  const fetchPDFs = useCallback(async () => {
     try {
       setLoading(true);
 
@@ -45,20 +64,23 @@ export default function PDFChat() {
 
       setPdfs(list);
 
-      if (!selectedPDF && list.length > 0) {
-        setSelectedPDF(list[0]);
-        setSummary("");
-      }
+      // Keep the current selection if there is one, otherwise pick the first.
+      setSelectedPDF((prev) => prev ?? list[0] ?? null);
     } catch (error) {
       console.error(error);
       toast.error("Failed to load PDFs.");
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    fetchPDFs();
+  }, [fetchPDFs]);
 
   const handleUpload = async (e) => {
-    const file = e.target.files[0];
+    const input = e.target;
+    const file = input.files[0];
 
     if (!file) return;
 
@@ -84,6 +106,8 @@ export default function PDFChat() {
       toast.error(error.response?.data?.message || "Upload failed.");
     } finally {
       setUploading(false);
+      // Allow re-selecting the same file name afterwards.
+      input.value = "";
     }
   };
 
@@ -243,8 +267,7 @@ export default function PDFChat() {
       toast.success("Flashcards generated!");
     } catch (error) {
       toast.error(
-        error.message ||
-        "Failed to generate flashcards."
+        error.message || "Failed to generate flashcards."
       );
     } finally {
       setFlashcardsLoading(false);
@@ -252,145 +275,225 @@ export default function PDFChat() {
   };
 
   const handleSend = async (question) => {
-  if (!selectedPDF) return;
+    if (!selectedPDF) return;
 
-  const userMessage = {
-    role: "user",
-    text: question,
+    const userMessage = {
+      role: "user",
+      text: question,
+    };
+
+    setMessages((prev) => [...prev, userMessage]);
+
+    try {
+      setChatLoading(true);
+
+      const res = await pdfService.chatWithPDF(
+        selectedPDF._id,
+        question
+      );
+
+      if (res.success === false) {
+        throw new Error(res.message);
+      }
+
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: "assistant",
+          text: res.answer || "No response generated.",
+        },
+      ]);
+    } catch (error) {
+      console.error(error);
+
+      toast.error(
+        error.message || "Unable to generate a response."
+      );
+
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: "assistant",
+          text:
+            error.message ||
+            "Unable to generate a response.",
+        },
+      ]);
+    } finally {
+      setChatLoading(false);
+    }
   };
 
-  setMessages((prev) => [...prev, userMessage]);
+  const activeTab = PANEL_TABS.find((tab) => tab.id === panelTab);
 
-  try {
-    setChatLoading(true);
+  // Switching language invalidates the generated study material (summary,
+  // notes, MCQs, interview, flashcards) so the next action regenerates it in
+  // the new language instead of showing stale text.
+  const handleLanguageChange = () => {
+    setSummary("");
+    setNotes("");
+    setMcqs("");
+    setInterview("");
+    setFlashcards("");
+  };
 
-    const res = await pdfService.chatWithPDF(
-      selectedPDF._id,
-      question
-    );
-
-    if (res.success === false) {
-      throw new Error(res.message);
-    }
-
-    setMessages((prev) => [
-      ...prev,
-      {
-        role: "assistant",
-        text: res.answer || "No response generated.",
-      },
-    ]);
-  } catch (error) {
-    console.error(error);
-
-    toast.error(
-      error.message || "Unable to generate a response."
-    );
-
-    setMessages((prev) => [
-      ...prev,
-      {
-        role: "assistant",
-        text:
-          error.message ||
-          "Unable to generate a response.",
-      },
-    ]);
-  } finally {
-    setChatLoading(false);
-  }
-};
   return (
-    <div className="text-ink">
-      <div className="mx-auto">
+    <ModuleShell module="pdf" className="text-ink">
+      <PageHeader
+        eyebrow="Document workspace"
+        icon={FileText}
+        title="PDF Intelligence"
+        description="Upload PDFs, read them in place, and ask the copilot for answers, summaries, notes, and study material."
+        className="mb-6"
+        actions={
+          <LanguageSelect
+            id="pdf-language"
+            onChange={handleLanguageChange}
+          />
+        }
+      />
 
-        <h1 className="text-3xl font-bold mb-2">
-          PDF Intelligence
-        </h1>
-
-        <p className="text-muted mb-6">
-          Upload PDFs, read them, and chat with AI.
-        </p>
-
-        <UploadBox
+      <div className="grid gap-4 lg:grid-cols-[260px_minmax(0,1fr)] xl:h-[calc(100dvh-15rem)] xl:min-h-[620px] xl:grid-cols-[260px_minmax(0,1fr)_380px] 2xl:grid-cols-[300px_minmax(0,1fr)_420px]">
+        {/* Document library */}
+        <PDFSidebar
+          pdfs={pdfs}
+          loading={loading}
+          selectedPDF={selectedPDF}
           uploading={uploading}
           onUpload={handleUpload}
+          onSelect={handleSelectPDF}
+          onDelete={handleDelete}
         />
 
-        <div className="grid lg:grid-cols-12 gap-6 mt-6">
-          {/* Left Sidebar */}
+        {/* Viewer + copilot. At xl they become sibling grid columns. */}
+        <div className="grid min-h-0 gap-4 xl:contents">
+          <PDFViewer
+            pdf={selectedPDF}
+            className="h-[520px] xl:h-full"
+          />
 
-          <div className="col-span-12 lg:col-span-3">
-            <PDFSidebar
-              pdfs={pdfs}
-              loading={loading}
-              selectedPDF={selectedPDF}
-              onSelect={handleSelectPDF}
-              onDelete={handleDelete}
-            />
-          </div>
+          <section
+            aria-label="AI copilot"
+            className="flex h-[560px] min-h-0 flex-col overflow-hidden rounded-2xl border border-line bg-surface-1 shadow-card xl:h-full"
+          >
+            {/* Header */}
+            <div className="flex shrink-0 items-center gap-2.5 border-b border-line px-4 py-3">
+              <span className="module-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-lg">
+                <Sparkles size={15} aria-hidden="true" />
+              </span>
 
-          {/* PDF Viewer */}
+              <div className="min-w-0 flex-1">
+                <p className="text-[13px] font-semibold text-ink">
+                  AI Copilot
+                </p>
 
-          <div className="col-span-12 lg:col-span-5">
-            <PDFViewer pdf={selectedPDF} />
-          </div>
-
-          {/* AI Panel */}
-
-          <div className="col-span-12 lg:col-span-4 space-y-6">
-            {/* AI Summary */}
-            <StudyToolkit
-              summary={summary}
-              notes={notes}
-              mcqs={mcqs}
-              interview={interview}
-              flashcards={flashcards}
-
-              summaryLoading={summaryLoading}
-              notesLoading={notesLoading}
-              mcqsLoading={mcqsLoading}
-              interviewLoading={interviewLoading}
-              flashcardsLoading={flashcardsLoading}
-
-              onGenerateSummary={handleGenerateSummary}
-              onGenerateNotes={handleGenerateNotes}
-              onGenerateMCQs={handleGenerateMCQs}
-              onGenerateInterview={handleGenerateInterview}
-              onGenerateFlashcards={handleGenerateFlashcards}
-            />
-
-            {/* AI Chat */}
-            <div className="rounded-card border border-line bg-surface-1 p-5 h-[520px] flex flex-col">
-              <div className="border-b border-line pb-4">
-                <h2 className="text-xl font-semibold">
+                <p
+                  className="truncate text-[11px] text-faint"
+                  title={selectedPDF?.originalName}
+                >
                   {selectedPDF
                     ? selectedPDF.originalName
-                    : "AI Assistant"}
-                </h2>
-                <p className="text-muted text-sm mt-1">
-                  {selectedPDF
-                    ? "Ask anything about this PDF."
-                    : "Select a PDF from the left."}
+                    : "No document selected"}
                 </p>
               </div>
 
-              <div className="flex-1 overflow-hidden mt-4">
-                <PDFChatWindow
-                  messages={messages}
-                  loading={chatLoading}
-                />
-              </div>
-
-              <PDFChatInput
-                onSend={handleSend}
-                loading={chatLoading}
-                disabled={!selectedPDF}
+              <span
+                aria-hidden="true"
+                className={`h-2 w-2 shrink-0 rounded-full ${
+                  selectedPDF ? "bg-emerald-400" : "bg-line"
+                }`}
               />
             </div>
-          </div>
+
+            {/* Tabs */}
+            <div
+              role="tablist"
+              aria-label="AI copilot views"
+              className="grid shrink-0 grid-cols-3 gap-1 border-b border-line p-2 lg:grid-cols-6 xl:grid-cols-3"
+            >
+              {PANEL_TABS.map((tab) => {
+                const Icon = tab.icon;
+                const isActive = panelTab === tab.id;
+
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => setPanelTab(tab.id)}
+                    className={`flex items-center gap-2 rounded-lg px-2.5 py-2 text-[11px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--module)]/60 ${
+                      isActive
+                        ? "module-chip text-ink"
+                        : "text-muted hover:bg-surface-2 hover:text-ink"
+                    }`}
+                  >
+                    <Icon
+                      size={14}
+                      aria-hidden="true"
+                      className={
+                        isActive ? "text-[var(--module-text)]" : ""
+                      }
+                    />
+                    <span className="truncate">{tab.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Panels */}
+            {panelTab === "chat" ? (
+              <div
+                role="tabpanel"
+                aria-label="Chat"
+                className="flex min-h-0 flex-1 flex-col"
+              >
+                <div className="min-h-0 flex-1 px-3 pt-3">
+                  <PDFChatWindow
+                    messages={messages}
+                    loading={chatLoading}
+                    disabled={!selectedPDF}
+                    onSuggestion={handleSend}
+                  />
+                </div>
+
+                <div className="shrink-0 border-t border-line p-3">
+                  <PDFChatInput
+                    onSend={handleSend}
+                    loading={chatLoading}
+                    disabled={!selectedPDF}
+                  />
+                </div>
+              </div>
+            ) : (
+              <div
+                role="tabpanel"
+                aria-label={activeTab?.label}
+                className="min-h-0 flex-1 overflow-y-auto"
+              >
+                <StudyToolkit
+                  tab={panelTab}
+                  summary={summary}
+                  notes={notes}
+                  mcqs={mcqs}
+                  interview={interview}
+                  flashcards={flashcards}
+                  summaryLoading={summaryLoading}
+                  notesLoading={notesLoading}
+                  mcqsLoading={mcqsLoading}
+                  interviewLoading={interviewLoading}
+                  flashcardsLoading={flashcardsLoading}
+                  onGenerateSummary={handleGenerateSummary}
+                  onGenerateNotes={handleGenerateNotes}
+                  onGenerateMCQs={handleGenerateMCQs}
+                  onGenerateInterview={handleGenerateInterview}
+                  onGenerateFlashcards={handleGenerateFlashcards}
+                />
+              </div>
+            )}
+          </section>
         </div>
       </div>
-    </div>
+    </ModuleShell>
   );
 }

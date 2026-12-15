@@ -1,4 +1,5 @@
 import BASE_URL from "./api";
+import { apiRequest } from "./http";
 
 // ==========================
 // Register User
@@ -42,3 +43,25 @@ export const getProfile = async (token) => {
 
   return await response.json();
 };
+
+// ==========================
+// Password recovery
+// ==========================
+export const forgotPassword = (email) =>
+  apiRequest("/auth/forgot-password", {
+    method: "POST",
+    body: { email },
+    token: null,
+  });
+
+export const resetPassword = (payload) =>
+  apiRequest("/auth/reset-password", {
+    method: "POST",
+    body: payload,
+    token: null,
+  });
+
+// ==========================
+// Logout (audit trail; the token is dropped client-side)
+// ==========================
+export const logoutUser = () => apiRequest("/auth/logout", { method: "POST" });

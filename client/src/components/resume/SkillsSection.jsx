@@ -84,7 +84,7 @@ export default function SkillsSection({
           disabled={loading}
           leftIcon={<Sparkles size={18} />}
         >
-          {loading ? "Generating..." : "✨ AI Suggest Skills"}
+          {loading ? "Generating..." : "AI Suggest Skills"}
         </Button>
       </div>
 
@@ -94,6 +94,16 @@ export default function SkillsSection({
           placeholder="Enter Skill"
           value={skill}
           onChange={(e) => setSkill(e.target.value)}
+          onKeyDown={(e) => {
+            if (
+              e.key === "Enter" &&
+              !e.shiftKey &&
+              !e.nativeEvent.isComposing
+            ) {
+              e.preventDefault();
+              addSkill();
+            }
+          }}
         />
 
         <Button

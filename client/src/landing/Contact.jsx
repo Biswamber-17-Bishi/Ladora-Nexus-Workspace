@@ -1,9 +1,8 @@
 import { motion } from "framer-motion";
-import { Link } from "react-router-dom";
 import { MessageCircle, FileText, Mail } from "lucide-react";
 
 import SectionHeader from "../components/shared/SectionHeader";
-import Button from "../components/ui/Button";
+import ButtonLink from "../components/ui/ButtonLink";
 
 const ways = [
   {
@@ -66,15 +65,13 @@ export default function Contact() {
         </div>
 
         <div className="mt-12 flex flex-col items-center justify-center gap-4 sm:flex-row">
-          <Link to="/register">
-            <Button size="lg">Create a free account</Button>
-          </Link>
+          <ButtonLink to="/register" size="lg">
+            Create a free account
+          </ButtonLink>
 
-          <Link to="/login">
-            <Button size="lg" variant="secondary">
-              Sign in
-            </Button>
-          </Link>
+          <ButtonLink to="/login" size="lg" variant="secondary">
+            Sign in
+          </ButtonLink>
         </div>
       </div>
     </section>

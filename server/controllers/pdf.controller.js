@@ -152,18 +152,24 @@ export const getPDFSummary = async (req, res) => {
       });
     }
 
-    if (pdf.summary && pdf.summary.trim() !== "") {
+    const language = req.query.language;
+    const isEnglish = !language || language === "en";
+
+    if (pdf.summary && pdf.summary.trim() !== "" && isEnglish) {
       return res.status(200).json({
         success: true,
         summary: pdf.summary,
       });
     }
 
-    const summary = await generatePDFSummary(pdf.extractedText);
+    const summary = await generatePDFSummary(pdf.extractedText, language);
 
-    pdf.summary = summary;
-
-    await pdf.save();
+    // Only English summaries are cached on the document, so a later language
+    // change always regenerates instead of reusing English text.
+    if (isEnglish) {
+      pdf.summary = summary;
+      await pdf.save();
+    }
 
     res.status(200).json({
       success: true,
@@ -193,7 +199,10 @@ export const getPDFNotes = async (req, res) => {
       });
     }
 
-    const notes = await generateStudyNotes(pdf.extractedText);
+    const notes = await generateStudyNotes(
+      pdf.extractedText,
+      req.query.language
+    );
 
     res.status(200).json({
       success: true,
@@ -224,7 +233,10 @@ export const getPDFMCQs = async (req, res) => {
       });
     }
 
-    const mcqs = await generateMCQs(pdf.extractedText);
+    const mcqs = await generateMCQs(
+      pdf.extractedText,
+      req.query.language
+    );
 
     res.status(200).json({
       success: true,
@@ -256,7 +268,8 @@ export const getPDFInterviewQuestions = async (req, res) => {
     }
 
     const interview = await generateInterviewQuestions(
-      pdf.extractedText
+      pdf.extractedText,
+      req.query.language
     );
 
     res.status(200).json({
@@ -292,7 +305,10 @@ export const getPDFFlashcards = async (req, res) => {
       });
     }
 
-    const flashcards = await generateFlashcards(pdf.extractedText);
+    const flashcards = await generateFlashcards(
+      pdf.extractedText,
+      req.query.language
+    );
 
     res.status(200).json({
       success: true,
@@ -310,7 +326,7 @@ export const getPDFFlashcards = async (req, res) => {
  */
 export const chatPDF = async (req, res) => {
   try {
-    const { question } = req.body;
+    const { question, language } = req.body;
 
     if (!question || question.trim() === "") {
       return res.status(400).json({
@@ -331,7 +347,11 @@ export const chatPDF = async (req, res) => {
       });
     }
 
-    const answer = await chatWithPDF(pdf.extractedText, question);
+    const answer = await chatWithPDF(
+      pdf.extractedText,
+      question,
+      language
+    );
 
     res.status(200).json({
       success: true,

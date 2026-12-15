@@ -1,9 +1,12 @@
+import { useEffect, useRef } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
+import { motion, AnimatePresence } from "framer-motion";
 import { LogOut, X } from "lucide-react";
 
 import LogoMark from "../brand/LogoMark";
-import { useAuth } from "../../context/AuthContext";
+import { useAuth } from "../../context/auth";
 import { menuItems } from "./menuItems";
+import { getModuleTheme } from "../../data/moduleThemes";
 import Button from "../ui/Button";
 
 function SidebarContent({ onNavigate }) {
@@ -24,7 +27,7 @@ function SidebarContent({ onNavigate }) {
           onClick={onNavigate}
           className="flex min-w-0 items-center gap-3"
         >
-          <LogoMark className="h-9 w-9 shrink-0 text-ink" />
+          <LogoMark decorative className="h-9 w-9 shrink-0 text-ink" />
 
           <span className="min-w-0">
             <span className="block truncate text-[17px] font-semibold tracking-tight text-ink">
@@ -58,6 +61,7 @@ function SidebarContent({ onNavigate }) {
         <ul className="space-y-1">
           {menuItems.map((item) => {
             const Icon = item.icon;
+            const theme = getModuleTheme(item.module);
 
             return (
               <li key={item.name}>
@@ -69,10 +73,14 @@ function SidebarContent({ onNavigate }) {
                     [
                       "group flex items-center gap-3 rounded-lg border px-3 py-2 text-[13px] font-medium transition-colors duration-200",
                       isActive
-                        ? "border-accent/30 bg-accent/10 text-ink"
+                        ? "border-[var(--nav-ring)] bg-[var(--nav-soft)] text-ink"
                         : "border-transparent text-muted hover:bg-surface-2 hover:text-ink",
                     ].join(" ")
                   }
+                  style={{
+                    "--nav-soft": theme.soft,
+                    "--nav-ring": theme.ring,
+                  }}
                 >
                   {({ isActive }) => (
                     <>
@@ -80,9 +88,13 @@ function SidebarContent({ onNavigate }) {
                         className={[
                           "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors",
                           isActive
-                            ? "bg-accent/15 text-cyan"
+                            ? "text-[var(--nav-accent)]"
                             : "bg-surface-2 text-faint group-hover:text-muted",
                         ].join(" ")}
+                        style={{
+                          "--nav-accent": theme.text,
+                          background: isActive ? theme.soft : undefined,
+                        }}
                       >
                         <Icon size={16} strokeWidth={1.8} />
                       </span>
@@ -106,7 +118,7 @@ function SidebarContent({ onNavigate }) {
           size="sm"
           variant="dangerGhost"
           onClick={handleLogout}
-          leftIcon={<LogOut size={16} className="transition group-hover:translate-x-0.5" />}
+          leftIcon={<LogOut size={16} className="transition-transform group-hover:translate-x-0.5" />}
           className="group h-auto w-full justify-start gap-3 py-2.5 text-[13px] font-medium text-muted"
         >
           Log out
@@ -122,31 +134,54 @@ function SidebarContent({ onNavigate }) {
  * - Mobile (<lg): overlay drawer, controlled via `open` / `onClose`
  */
 export default function Sidebar({ open = false, onClose }) {
+  const panelRef = useRef(null);
+
+  // Move focus into the drawer when it opens so keyboard and screen-reader
+  // users land inside the dialog instead of behind the scrim.
+  useEffect(() => {
+    if (open) panelRef.current?.focus({ preventScroll: true });
+  }, [open]);
+
   return (
     <>
       {/* Desktop */}
-      <aside className="sticky top-0 hidden h-screen w-[264px] shrink-0 flex-col border-r border-line bg-bg-deep/90 lg:flex">
+      <aside className="sticky top-0 hidden h-dvh w-[264px] shrink-0 flex-col border-r border-line bg-bg-deep/90 lg:flex">
         <SidebarContent />
       </aside>
 
       {/* Mobile drawer */}
-      {open && (
-        <>
-          <div
-            className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm lg:hidden"
-            onClick={onClose}
-            aria-hidden="true"
-          />
+      <AnimatePresence>
+        {open && (
+          <>
+            <motion.div
+              key="sidebar-backdrop"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm lg:hidden"
+              onClick={onClose}
+              aria-hidden="true"
+            />
 
-          <aside
-            role="dialog"
-            aria-label="Navigation menu"
-            className="fixed inset-y-0 left-0 z-50 flex w-[280px] max-w-[85vw] flex-col border-r border-line bg-bg-deep lg:hidden"
-          >
-            <SidebarContent onNavigate={onClose} />
-          </aside>
-        </>
-      )}
+            <motion.aside
+              key="sidebar-panel"
+              ref={panelRef}
+              tabIndex={-1}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Navigation menu"
+              initial={{ x: "-100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "-100%" }}
+              transition={{ type: "spring", bounce: 0, duration: 0.32 }}
+              className="fixed inset-y-0 left-0 z-50 flex w-[280px] max-w-[85vw] flex-col border-r border-line bg-bg-deep outline-none lg:hidden"
+            >
+              <SidebarContent onNavigate={onClose} />
+            </motion.aside>
+          </>
+        )}
+      </AnimatePresence>
     </>
   );
 }

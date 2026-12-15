@@ -65,3 +65,5 @@ logs/
 .idea/
 .DS_Store
 Thumbs.db
+# Top-level generated reports / runtime uploads
+uploads/

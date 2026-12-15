@@ -1,8 +1,8 @@
-const API_BASE_URL =
-  import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+import BASE_URL from "./api";
+import { getOutputLanguage } from "../lib/outputLanguage";
 
-// Origin of the backend (API_BASE_URL without the trailing /api)
-const SERVER_ORIGIN = API_BASE_URL.replace(/\/api\/?$/, "");
+// Origin of the backend (BASE_URL without the trailing /api)
+const SERVER_ORIGIN = BASE_URL.replace(/\/api\/?$/, "");
 
 /**
  * Resolve an image source for rendering/downloading.
@@ -37,13 +37,14 @@ export const generateImage = async ({
   style,
   aspectRatio,
 }) => {
-  const response = await fetch(`${API_BASE_URL}/image/generate`, {
+  const response = await fetch(`${BASE_URL}/image/generate`, {
     method: "POST",
     headers: getHeaders(),
     body: JSON.stringify({
       prompt,
       style,
       aspectRatio,
+      language: getOutputLanguage(),
     }),
   });
 
@@ -70,9 +71,10 @@ export const editImage = async ({
   formData.append("prompt", prompt);
   formData.append("style", style);
   formData.append("aspectRatio", aspectRatio);
+  formData.append("language", getOutputLanguage());
   formData.append("image", imageFile);
 
-  const response = await fetch(`${API_BASE_URL}/image/edit`, {
+  const response = await fetch(`${BASE_URL}/image/edit`, {
     method: "POST",
     // NOTE: do NOT set Content-Type manually — the browser must add
     // the multipart boundary for FormData.
@@ -93,7 +95,7 @@ export const editImage = async ({
  * Get Image History
  */
 export const getHistory = async () => {
-  const response = await fetch(`${API_BASE_URL}/image/history`, {
+  const response = await fetch(`${BASE_URL}/image/history`, {
     headers: getHeaders(),
   });
 
@@ -110,7 +112,7 @@ export const getHistory = async () => {
  * Delete Image
  */
 export const deleteImage = async (id) => {
-  const response = await fetch(`${API_BASE_URL}/image/${id}`, {
+  const response = await fetch(`${BASE_URL}/image/${id}`, {
     method: "DELETE",
     headers: getHeaders(),
   });

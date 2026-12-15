@@ -1,4 +1,5 @@
 import BASE_URL from "./api";
+import { getOutputLanguage } from "../lib/outputLanguage";
 
 const getToken = () => localStorage.getItem("token");
 
@@ -26,6 +27,7 @@ export const generateVoiceResponse = async ({
     body: JSON.stringify({
       message,
       conversation,
+      language: getOutputLanguage(),
     }),
   });
 

@@ -1,5 +1,6 @@
 import { GoogleGenAI } from "@google/genai";
 import { GEMINI_TEXT_MODEL } from "../config/geminiModel.js";
+import { languageInstruction } from "../utils/language.js";
 
 const ai = new GoogleGenAI({
   apiKey: process.env.GEMINI_API_KEY,
@@ -12,6 +13,7 @@ export const generateResumeSummary = async ({
   jobTitle,
   experience,
   skills,
+  language,
 }) => {
   try {
     const prompt = `
@@ -26,6 +28,8 @@ Rules:
 - No markdown.
 - No headings.
 - No bullet points.
+
+${languageInstruction(language)}
 
 Job Title:
 ${jobTitle}

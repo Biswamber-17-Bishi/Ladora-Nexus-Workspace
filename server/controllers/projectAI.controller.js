@@ -2,7 +2,7 @@ import { generateProjectDescription } from "../services/projectAI.service.js";
 
 export const generateProjectController = async (req, res) => {
   try {
-    const { title, technologies } = req.body;
+    const { title, technologies, language } = req.body;
 
     if (!title) {
       return res.status(400).json({
@@ -14,6 +14,7 @@ export const generateProjectController = async (req, res) => {
     const description = await generateProjectDescription({
       title,
       technologies,
+      language,
     });
 
     res.json({

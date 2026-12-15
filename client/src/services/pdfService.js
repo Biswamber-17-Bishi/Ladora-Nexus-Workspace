@@ -1,10 +1,18 @@
 import BASE_URL from "./api";
+import { getOutputLanguage } from "../lib/outputLanguage";
 
 const getToken = () => localStorage.getItem("token");
 
 const getHeaders = () => ({
   Authorization: `Bearer ${getToken()}`,
 });
+
+// AI study tools answer in the user's chosen language. The code rides along
+// as a query param on the GET endpoints and in the chat body below.
+const withLanguage = (url) =>
+  `${url}${url.includes("?") ? "&" : "?"}language=${encodeURIComponent(
+    getOutputLanguage()
+  )}`;
 
 const pdfService = {
   // ==========================
@@ -51,7 +59,7 @@ const pdfService = {
   // AI Summary
   // ==========================
   getSummary: async (id) => {
-    const response = await fetch(`${BASE_URL}/pdf/${id}/summary`, {
+    const response = await fetch(withLanguage(`${BASE_URL}/pdf/${id}/summary`), {
       headers: getHeaders(),
     });
 
@@ -62,7 +70,7 @@ const pdfService = {
   // Study Notes
   // ==========================
   getNotes: async (id) => {
-    const response = await fetch(`${BASE_URL}/pdf/${id}/notes`, {
+    const response = await fetch(withLanguage(`${BASE_URL}/pdf/${id}/notes`), {
       headers: getHeaders(),
     });
 
@@ -73,7 +81,7 @@ const pdfService = {
   // MCQs
   // ==========================
   getMCQs: async (id) => {
-    const response = await fetch(`${BASE_URL}/pdf/${id}/mcqs`, {
+    const response = await fetch(withLanguage(`${BASE_URL}/pdf/${id}/mcqs`), {
       headers: getHeaders(),
     });
 
@@ -84,7 +92,7 @@ const pdfService = {
   // Interview Questions
   // ==========================
   getInterviewQuestions: async (id) => {
-    const response = await fetch(`${BASE_URL}/pdf/${id}/interview`, {
+    const response = await fetch(withLanguage(`${BASE_URL}/pdf/${id}/interview`), {
       headers: getHeaders(),
     });
 
@@ -95,7 +103,7 @@ const pdfService = {
   // Flashcards
   // ==========================
   getFlashcards: async (id) => {
-    const response = await fetch(`${BASE_URL}/pdf/${id}/flashcards`, {
+    const response = await fetch(withLanguage(`${BASE_URL}/pdf/${id}/flashcards`), {
       headers: getHeaders(),
     });
 
@@ -112,7 +120,7 @@ const pdfService = {
         "Content-Type": "application/json",
         Authorization: `Bearer ${getToken()}`,
       },
-      body: JSON.stringify({ question }),
+      body: JSON.stringify({ question, language: getOutputLanguage() }),
     });
 
     return await response.json();

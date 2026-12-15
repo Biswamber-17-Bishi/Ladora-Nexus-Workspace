@@ -11,14 +11,17 @@ export default function LogoMark({
   className = "",
   accent = "#3B82F6",
   title = "Ladora Nexus",
+  decorative = false,
 }) {
   return (
     <svg
       viewBox="0 0 32 32"
       fill="none"
       className={className}
-      role="img"
-      aria-label={title}
+      role={decorative ? undefined : "img"}
+      aria-label={decorative ? undefined : title}
+      aria-hidden={decorative || undefined}
+      focusable="false"
     >
       {/* L: base + shared left stem (also the N's left stem) */}
       <path

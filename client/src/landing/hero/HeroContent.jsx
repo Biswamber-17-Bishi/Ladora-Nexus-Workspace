@@ -1,8 +1,7 @@
-import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 
-import Button from "../../components/ui/Button";
+import ButtonLink from "../../components/ui/ButtonLink";
 
 const points = [
   "Chat, documents, resumes, and data in one place",
@@ -38,17 +37,13 @@ export default function HeroContent() {
       </p>
 
       <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-        <Link to="/register">
-          <Button size="lg" rightIcon={<ArrowRight size={16} />}>
-            Get started free
-          </Button>
-        </Link>
+        <ButtonLink to="/register" size="lg" rightIcon={<ArrowRight size={16} />}>
+          Get started free
+        </ButtonLink>
 
-        <Link to="/login">
-          <Button size="lg" variant="secondary">
-            Sign in
-          </Button>
-        </Link>
+        <ButtonLink to="/login" size="lg" variant="secondary">
+          Sign in
+        </ButtonLink>
       </div>
 
       <ul className="mt-8 space-y-2.5">

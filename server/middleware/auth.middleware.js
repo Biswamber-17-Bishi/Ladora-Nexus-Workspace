@@ -27,6 +27,16 @@ const authMiddleware = async (req, res, next) => {
       });
     }
 
+    // Token versioning: a password change (or sign-out-everywhere) bumps the
+    // user's version, which invalidates every token issued before it.
+    const tokenVersion = Number(decoded.ver) || 0;
+    if (tokenVersion !== (Number(user.tokenVersion) || 0)) {
+      return res.status(401).json({
+        success: false,
+        message: "Session expired. Please sign in again.",
+      });
+    }
+
     req.user = user;
 
     next();

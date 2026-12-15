@@ -11,13 +11,14 @@ import {
  */
 export const generate = async (req, res) => {
   try {
-    const { prompt, style, aspectRatio } = req.body;
+    const { prompt, style, aspectRatio, language } = req.body;
 
     const image = await generateImage({
       userId: req.user._id,
       prompt,
       style,
       aspectRatio,
+      language,
     });
 
     return res.status(201).json({
@@ -41,7 +42,7 @@ export const generate = async (req, res) => {
  */
 export const edit = async (req, res) => {
   try {
-    const { prompt, style, aspectRatio } = req.body;
+    const { prompt, style, aspectRatio, language } = req.body;
 
     const image = await editImage({
       userId: req.user._id,
@@ -49,6 +50,7 @@ export const edit = async (req, res) => {
       style,
       aspectRatio,
       file: req.file,
+      language,
     });
 
     return res.status(201).json({

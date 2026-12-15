@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 
-import Button from "../ui/Button";
+import ButtonLink from "../ui/ButtonLink";
 
 const navItems = [
   { label: "Product", href: "#product" },
@@ -35,11 +35,13 @@ export default function DesktopMenu() {
           Sign in
         </Link>
 
-        <Link to="/register">
-          <Button size="sm" rightIcon={<ArrowRight size={15} />}>
-            Get started
-          </Button>
-        </Link>
+        <ButtonLink
+          to="/register"
+          size="sm"
+          rightIcon={<ArrowRight size={15} />}
+        >
+          Get started
+        </ButtonLink>
       </div>
     </div>
   );

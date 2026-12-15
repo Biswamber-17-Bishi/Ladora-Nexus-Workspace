@@ -51,7 +51,7 @@ export const stripForSpeech = (md) =>
     .trim()
     .slice(0, 8000);
 
-export const speakText = (text, source) => {
+export const speakText = (text, source, { lang = "en-US", rate = 1, pitch = 1 } = {}) => {
   if (!ttsSupported()) return;
   const cleaned = stripForSpeech(text);
   if (!cleaned) return;
@@ -60,9 +60,9 @@ export const speakText = (text, source) => {
   clearKeepAlive();
 
   const u = new SpeechSynthesisUtterance(cleaned);
-  u.lang = "en-US";
-  u.rate = 1;
-  u.pitch = 1;
+  u.lang = lang || "en-US";
+  u.rate = rate;
+  u.pitch = pitch;
   u.onstart = () => setSnap({ state: "speaking", source });
   u.onend = () => {
     clearKeepAlive();

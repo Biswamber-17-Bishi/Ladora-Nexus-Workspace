@@ -2,9 +2,10 @@ import { motion } from "framer-motion";
 
 import SectionHeader from "../components/shared/SectionHeader";
 import { modules } from "../data/modules";
+import { getModuleTheme } from "../data/moduleThemes";
 
 /**
- * Module showcase — the eight supported product modules.
+ * Module showcase — the nine supported product modules.
  */
 export default function Features() {
   return (
@@ -12,13 +13,14 @@ export default function Features() {
       <div className="ln-container">
         <SectionHeader
           eyebrow="Modules"
-          title="Eight tools that share one workspace"
+          title="Nine tools that share one workspace"
           description="Each module is focused on a single job, and all of them live behind one secure login."
         />
 
         <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {modules.map((module, i) => {
             const Icon = module.icon;
+            const theme = getModuleTheme(module.key);
 
             return (
               <motion.article
@@ -27,9 +29,17 @@ export default function Features() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: "-80px" }}
                 transition={{ duration: 0.4, delay: (i % 4) * 0.05 }}
-                className="flex flex-col rounded-2xl border border-line bg-surface-1 p-5 transition-colors duration-200 hover:border-accent/40"
+                className="group flex flex-col rounded-2xl border border-line bg-surface-1 p-5 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-[var(--card-ring)] motion-reduce:hover:translate-y-0"
+                style={{
+                  "--card-accent": theme.accent,
+                  "--card-soft": theme.soft,
+                  "--card-ring": theme.ring,
+                }}
               >
-                <span className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-surface-2 text-cyan">
+                <span
+                  className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl transition-transform duration-200 group-hover:scale-105"
+                  style={{ background: theme.soft, color: theme.text }}
+                >
                   <Icon size={20} aria-hidden="true" />
                 </span>
 

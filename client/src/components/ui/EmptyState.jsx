@@ -18,6 +18,7 @@ export default function EmptyState({
         <div className="mb-5 rounded-xl border border-line bg-surface-2 p-4">
           <Icon
             size={28}
+            aria-hidden="true"
             className="text-cyan"
           />
         </div>

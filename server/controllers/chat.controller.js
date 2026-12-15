@@ -21,6 +21,7 @@ import {
   parseToolEnvelope,
   toolResultMessage,
 } from "../services/tools.service.js";
+import { languageInstruction } from "../utils/language.js";
 
 // ==========================
 // Limits & validation
@@ -368,13 +369,22 @@ const MAX_TOOL_ROUNDS = 2; // <= 3 model calls per generation, hard-bounded
  *   {"type":"error","message":"...","messageId":"..."}
  * Client disconnect => partial text saved with status "stopped".
  */
-const runGeneration = async (req, res, chat, { stream, style, temperature }) => {
+const runGeneration = async (
+  req,
+  res,
+  chat,
+  { stream, style, temperature, language }
+) => {
   // History for the model: stored messages (placeholders with empty text are
   // excluded automatically), real user/model roles, attachment excerpts and
   // inlined images, last N turns.
   const contents = await buildContentsWithAttachments(chat.messages, CONTEXT_MESSAGE_LIMIT);
   const datasetIds = collectDatasetIds(chat);
   let systemInstruction = `${buildSystemInstruction(style)}\n\n${buildToolInstruction({ datasetIds })}`;
+
+  // The user's chosen output language applies to prose, not code or data.
+  const languageRule = languageInstruction(language);
+  if (languageRule) systemInstruction += `\n\n${languageRule}`;
 
   // Personalization: append the user's saved custom instructions, if any.
   // Settings are optional — failures never block generation.
@@ -544,7 +554,7 @@ const runGeneration = async (req, res, chat, { stream, style, temperature }) => 
 export const sendMessage = async (req, res) => {
   try {
     const stream = req.query.stream === "1" || req.body?.stream === true;
-    const { message, style, temperature } = req.body || {};
+    const { message, style, temperature, language } = req.body || {};
     // Personalized default style when the client didn't send one
     const saved = await ChatSettings.findOne({ user: req.user.id })
       .lean()
@@ -640,6 +650,7 @@ export const sendMessage = async (req, res) => {
     return runGeneration(req, res, chat, {
       stream,
       style: validateStyle(style, saved?.defaultStyle),
+      language,
       temperature:
         typeof temperature === "number" && temperature >= 0 && temperature <= 2
           ? temperature
@@ -666,7 +677,7 @@ export const sendMessage = async (req, res) => {
 export const editMessage = async (req, res) => {
   try {
     const stream = req.query.stream === "1" || req.body?.stream === true;
-    const { text, style, temperature } = req.body || {};
+    const { text, style, temperature, language } = req.body || {};
     // Personalized default style when the client didn't send one
     const saved = await ChatSettings.findOne({ user: req.user.id })
       .lean()
@@ -715,6 +726,7 @@ export const editMessage = async (req, res) => {
     return runGeneration(req, res, chat, {
       stream,
       style: validateStyle(style, saved?.defaultStyle),
+      language,
       temperature:
         typeof temperature === "number" && temperature >= 0 && temperature <= 2
           ? temperature
@@ -741,7 +753,7 @@ export const editMessage = async (req, res) => {
 export const regenerateMessage = async (req, res) => {
   try {
     const stream = req.query.stream === "1" || req.body?.stream === true;
-    const { style, temperature } = req.body || {};
+    const { style, temperature, language } = req.body || {};
     // Personalized default style when the client didn't send one
     const saved = await ChatSettings.findOne({ user: req.user.id })
       .lean()
@@ -779,6 +791,7 @@ export const regenerateMessage = async (req, res) => {
     return runGeneration(req, res, chat, {
       stream,
       style: validateStyle(style, saved?.defaultStyle),
+      language,
       temperature:
         typeof temperature === "number" && temperature >= 0 && temperature <= 2
           ? temperature

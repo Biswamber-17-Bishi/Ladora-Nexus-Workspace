@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 
 import Button from "../ui/Button";
@@ -25,6 +25,8 @@ const Kbd = ({ children }) => (
  * to every future reply; loaded fresh each time the modal opens.
  */
 export default function SettingsModal({ open, onClose, onSaved }) {
+  const dialogRef = useRef(null);
+  const closeRef = useRef(onClose);
   const [settings, setSettings] = useState(null); // null = not loaded yet
   const [fetchTick, setFetchTick] = useState(0); // manual retry trigger
   const [saving, setSaving] = useState(false);
@@ -54,6 +56,28 @@ export default function SettingsModal({ open, onClose, onSaved }) {
 
   const loading = !settings && !error;
 
+  // Escape closes; body scroll is locked while the modal is open.
+  useEffect(() => {
+    closeRef.current = onClose;
+  }, [onClose]);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const onKey = (e) => {
+      if (e.key === "Escape") closeRef.current?.();
+    };
+
+    document.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    dialogRef.current?.focus({ preventScroll: true });
+
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+    };
+  }, [open]);
+
   const save = async () => {
     setSaving(true);
     setError("");
@@ -72,7 +96,7 @@ export default function SettingsModal({ open, onClose, onSaved }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-label="Chat settings"
@@ -80,7 +104,11 @@ export default function SettingsModal({ open, onClose, onSaved }) {
         if (e.target === e.currentTarget) onClose?.();
       }}
     >
-      <div className="w-full max-w-lg rounded-2xl border border-line bg-surface-1 p-5 shadow-xl">
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="w-full max-w-lg rounded-2xl border border-line bg-surface-1 p-5 shadow-xl outline-none"
+      >
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-sm font-semibold text-ink">Chat settings</h2>
           <button
@@ -119,7 +147,7 @@ export default function SettingsModal({ open, onClose, onSaved }) {
                 id="settings-style"
                 value={defaultStyle}
                 onChange={(e) => setDefaultStyle(e.target.value)}
-                className="w-full rounded-lg border border-line bg-surface-2 px-2.5 py-2 text-sm text-ink outline-none focus:border-accent/50"
+                className="w-full rounded-lg border border-line bg-surface-2 px-2.5 py-2 text-sm text-ink outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/25"
               >
                 {STYLE_OPTIONS.map((o) => (
                   <option key={o.value} value={o.value}>
@@ -146,7 +174,7 @@ export default function SettingsModal({ open, onClose, onSaved }) {
                 onChange={(e) => setCustomInstructions(e.target.value)}
                 rows={4}
                 placeholder="e.g. Address me as Rahul, keep answers under 150 words, always show code with comments."
-                className="w-full resize-none rounded-lg border border-line bg-surface-2 px-2.5 py-2 text-sm leading-5 text-ink outline-none placeholder:text-faint focus:border-accent/50"
+                className="w-full resize-none rounded-lg border border-line bg-surface-2 px-2.5 py-2 text-sm leading-5 text-ink outline-none placeholder:text-faint focus:border-accent/50 focus:ring-2 focus:ring-accent/25"
               />
               <p className="mt-1 text-right text-[11px] text-faint">
                 {customInstructions.length}/{MAX_INSTRUCTIONS}

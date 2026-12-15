@@ -1,105 +1,129 @@
 import { useEffect, useRef } from "react";
+import { Sparkles } from "lucide-react";
+
+const SUGGESTIONS = [
+  "What is this document about?",
+  "Summarize the key points.",
+  "Explain the conclusion.",
+];
 
 export default function PDFChatWindow({
   messages = [],
   loading = false,
+  disabled = false,
+  onSuggestion,
 }) {
   const bottomRef = useRef(null);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({
       behavior: "smooth",
+      block: "nearest",
     });
   }, [messages, loading]);
 
-  return (
-    <div className="rounded-card border border-line bg-surface-1 h-[500px] overflow-y-auto p-5">
-      {messages.length === 0 ? (
-        <div className="h-full flex items-center justify-center text-center text-muted">
-          <div>
-            <div className="text-5xl mb-3">🤖</div>
+  if (messages.length === 0) {
+    return (
+      <div className="flex h-full flex-col items-center justify-center px-2 py-6 text-center">
+        <span className="mb-3 flex h-11 w-11 items-center justify-center rounded-2xl border border-line bg-surface-2 text-cyan">
+          <Sparkles size={20} aria-hidden="true" />
+        </span>
 
-            <h3 className="text-xl font-semibold mb-2">
-              Chat with your PDF
-            </h3>
+        <p className="text-sm font-semibold text-ink">
+          Ask this document anything
+        </p>
 
-            <p>
-              Ask questions about the uploaded document.
-            </p>
+        <p className="mt-1 max-w-[260px] text-xs leading-5 text-faint">
+          {disabled
+            ? "Select a document first to start a conversation."
+            : "Answers stay grounded in the PDF you have open."}
+        </p>
 
-            <p className="text-sm mt-2">
-              Example:
-            </p>
-
-            <div className="mt-3 space-y-2 text-sm">
-              <div className="bg-surface-2 rounded-lg px-3 py-2">
-                What is React?
-              </div>
-
-              <div className="bg-surface-2 rounded-lg px-3 py-2">
-                Summarize chapter 2.
-              </div>
-
-              <div className="bg-surface-2 rounded-lg px-3 py-2">
-                Explain the conclusion.
-              </div>
-            </div>
-          </div>
+        <div className="mt-4 flex w-full flex-col gap-1.5">
+          {SUGGESTIONS.map((suggestion) => (
+            <button
+              key={suggestion}
+              type="button"
+              onClick={() => onSuggestion?.(suggestion)}
+              disabled={disabled}
+              className="rounded-lg border border-line bg-surface-2/60 px-3 py-2 text-left text-xs text-muted outline-none transition-colors hover:border-accent/50 hover:text-ink focus-visible:ring-2 focus-visible:ring-accent/60 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {suggestion}
+            </button>
+          ))}
         </div>
-      ) : (
-        <div className="space-y-5">
-          {messages.map((msg, index) => (
+      </div>
+    );
+  }
+
+  return (
+    <div
+      role="log"
+      aria-live="polite"
+      aria-label="Conversation"
+      className="h-full space-y-4 overflow-y-auto overscroll-contain pr-1"
+    >
+      {messages.map((msg, index) => {
+        const isUser = msg.role === "user";
+
+        return (
+          <div
+            key={index}
+            className={`flex ${isUser ? "justify-end" : "justify-start"}`}
+          >
             <div
-              key={index}
-              className={`flex ${
-                msg.role === "user"
-                  ? "justify-end"
-                  : "justify-start"
+              className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 ${
+                isUser
+                  ? "rounded-br-md bg-accent text-white"
+                  : "rounded-bl-md border border-line bg-surface-2 text-ink"
               }`}
             >
               <div
-                className={`max-w-[80%] rounded-2xl px-4 py-3 whitespace-pre-wrap ${
-                  msg.role === "user"
-                    ? "bg-accent text-white"
-                    : "bg-surface-2 text-ink border border-line"
+                className={`mb-1 text-[10px] font-semibold uppercase tracking-wide ${
+                  isUser ? "text-white/70" : "text-faint"
                 }`}
               >
-                <div className="text-xs opacity-70 mb-2 font-semibold">
-                  {msg.role === "user"
-                    ? "You"
-                    : "Ladora Nexus AI"}
-                </div>
+                {isUser ? "You" : "Ladora AI"}
+              </div>
 
-                <div>{msg.text}</div>
+              <div className="whitespace-pre-wrap break-words text-[13px] leading-6">
+                {msg.text}
               </div>
             </div>
-          ))}
+          </div>
+        );
+      })}
 
-          {loading && (
-            <div className="flex justify-start">
-              <div className="bg-surface-2 border border-line rounded-2xl px-4 py-3">
-                <div className="text-xs text-muted mb-2">
-                  Ladora Nexus AI
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-accent animate-bounce"></span>
-                  <span
-                    className="w-2 h-2 rounded-full bg-accent animate-bounce"
-                    style={{ animationDelay: "0.2s" }}
-                  ></span>
-                  <span
-                    className="w-2 h-2 rounded-full bg-accent animate-bounce"
-                    style={{ animationDelay: "0.4s" }}
-                  ></span>
-                </div>
-              </div>
+      {loading && (
+        <div className="flex justify-start">
+          <div className="rounded-2xl rounded-bl-md border border-line bg-surface-2 px-3.5 py-2.5">
+            <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-faint">
+              Ladora AI
             </div>
-          )}
 
-          <div ref={bottomRef} />
+            <div className="flex items-center gap-1.5 py-1">
+              <span className="sr-only">Assistant is typing…</span>
+
+              <span
+                aria-hidden="true"
+                className="h-1.5 w-1.5 animate-bounce rounded-full bg-accent"
+              />
+              <span
+                aria-hidden="true"
+                className="h-1.5 w-1.5 animate-bounce rounded-full bg-accent"
+                style={{ animationDelay: "0.2s" }}
+              />
+              <span
+                aria-hidden="true"
+                className="h-1.5 w-1.5 animate-bounce rounded-full bg-accent"
+                style={{ animationDelay: "0.4s" }}
+              />
+            </div>
+          </div>
         </div>
       )}
+
+      <div ref={bottomRef} />
     </div>
   );
 }

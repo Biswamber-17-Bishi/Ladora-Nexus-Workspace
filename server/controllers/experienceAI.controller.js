@@ -2,7 +2,7 @@ import { generateExperience } from "../services/experienceAI.service.js";
 
 export const generateExperienceController = async (req, res) => {
   try {
-    const { company, role, duration } = req.body;
+    const { company, role, duration, language } = req.body;
 
     if (!role) {
       return res.status(400).json({
@@ -15,6 +15,7 @@ export const generateExperienceController = async (req, res) => {
       company,
       role,
       duration,
+      language,
     });
 
     res.json({

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import toast from "react-hot-toast";
 import { Archive, Download, FileDown, FileText, GitBranch, PanelLeft, Paperclip, Pin, Settings2, Upload, X } from "lucide-react";
 
@@ -573,25 +574,45 @@ export default function AIChat() {
   const isActiveChatArchived = !!activeChat?.archived;
 
   return (
-    <div className="flex h-[calc(100vh-80px)] overflow-hidden bg-bg-deep text-ink">
+    <div
+      data-module="chat"
+      className="flex h-[calc(100dvh-8rem)] min-h-0 overflow-hidden bg-bg-deep text-ink"
+    >
       {/* Desktop sidebar */}
       <div className="hidden lg:block">
         <ChatSidebar {...sidebarProps} searchRef={searchRef} />
       </div>
 
       {/* Mobile drawer */}
-      {sidebarOpen && (
-        <div className="fixed inset-0 z-40 lg:hidden">
-          <div
-            className="absolute inset-0 bg-black/60"
-            onClick={() => setSidebarOpen(false)}
-            aria-hidden="true"
-          />
-          <div className="absolute left-0 top-0 h-full shadow-2xl">
-            <ChatSidebar {...sidebarProps} />
+      <AnimatePresence>
+        {sidebarOpen && (
+          <div className="fixed inset-0 z-40 lg:hidden">
+            <motion.div
+              key="chat-backdrop"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+              onClick={() => setSidebarOpen(false)}
+              aria-hidden="true"
+            />
+            <motion.div
+              key="chat-panel"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Chats"
+              initial={{ x: "-100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "-100%" }}
+              transition={{ type: "spring", bounce: 0, duration: 0.32 }}
+              className="absolute left-0 top-0 h-full shadow-2xl"
+            >
+              <ChatSidebar {...sidebarProps} />
+            </motion.div>
           </div>
-        </div>
-      )}
+        )}
+      </AnimatePresence>
 
       {/* Conversation pane */}
       <div
@@ -812,7 +833,7 @@ function PendingFileChip({ file, onRemove }) {
           <div className="mt-1 flex items-center gap-1.5">
             <span className="h-1 w-16 overflow-hidden rounded-full bg-line">
               <span
-                className="block h-full rounded-full bg-accent transition-all"
+                className="block h-full rounded-full bg-accent transition-[width]"
                 style={{ width: `${file.progress}%` }}
               />
             </span>

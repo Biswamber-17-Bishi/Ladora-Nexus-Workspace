@@ -4,7 +4,7 @@ import MinimalTemplate from "./templates/MinimalTemplate";
 import CreativeTemplate from "./templates/CreativeTemplate";
 import ExecutiveTemplate from "./templates/ExecutiveTemplate";
 
-export default function ResumePreview({ resumeData }) {
+export default function ResumePreview({ resumeData, showHeading = true }) {
   const template = resumeData.template || "modern";
 
   const renderTemplate = () => {
@@ -29,11 +29,13 @@ export default function ResumePreview({ resumeData }) {
 
   return (
     <div>
-      <h2 className="mb-6 text-xl font-semibold text-ink">
-        Live Resume Preview
-      </h2>
+      {showHeading && (
+        <h2 className="mb-6 text-xl font-semibold text-ink">
+          Live Resume Preview
+        </h2>
+      )}
 
-      {renderTemplate()}
+      <div className="resume-paper text-black">{renderTemplate()}</div>
     </div>
   );
 }

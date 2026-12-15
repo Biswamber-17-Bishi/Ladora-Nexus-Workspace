@@ -1,5 +1,6 @@
 import { GoogleGenAI } from "@google/genai";
 import { GEMINI_TEXT_MODEL } from "../config/geminiModel.js";
+import { languageInstruction } from "../utils/language.js";
 
 const ai = new GoogleGenAI({
   apiKey: process.env.GEMINI_API_KEY,
@@ -182,7 +183,7 @@ export async function askGemini(prompt) {
 /**
  * AI Chat
  */
-export async function generateResponse(messages) {
+export async function generateResponse(messages, { language } = {}) {
   const conversation = messages
     .map((msg) => {
       const role = msg.role === "user" ? "User" : "Assistant";
@@ -195,6 +196,8 @@ You are Ladora Nexus AI.
 
 Continue the following conversation naturally.
 
+${languageInstruction(language)}
+
 ${conversation}
 
 Assistant:
@@ -204,18 +207,20 @@ Assistant:
 /**
  * PDF Summary
  */
-export async function generatePDFSummary(text) {
+export async function generatePDFSummary(text, language) {
   return askGemini(`
 You are an expert document analyst.
 
 Summarize this PDF.
 
 Requirements:
-- Simple English
+- Simple, clear language
 - Bullet points
 - Maximum 300 words
 - Highlight important concepts
 - Mention key takeaways
+
+${languageInstruction(language)}
 
 PDF:
 
@@ -226,7 +231,7 @@ ${text}
 /**
  * Study Notes
  */
-export async function generateStudyNotes(text) {
+export async function generateStudyNotes(text, language) {
   return askGemini(`
 You are an expert teacher.
 
@@ -243,6 +248,8 @@ Requirements:
 - Mention exam tips
 - Keep the notes well organized
 
+${languageInstruction(language)}
+
 PDF:
 
 ${text}
@@ -252,7 +259,7 @@ ${text}
 /**
  * Chat with PDF
  */
-export async function chatWithPDF(pdfText, question) {
+export async function chatWithPDF(pdfText, question, language) {
   return askGemini(`
 You are an intelligent PDF assistant.
 
@@ -260,8 +267,10 @@ Answer ONLY using the uploaded PDF.
 
 Rules:
 - Do not make up information.
-- If the answer is not available inside the PDF, reply:
-"I couldn't find this information in the uploaded PDF."
+- If the answer is not available inside the PDF, reply with the natural
+  equivalent of: "I couldn't find this information in the uploaded PDF."
+
+${languageInstruction(language)}
 
 PDF:
 
@@ -276,7 +285,7 @@ ${question}
 /**
  * MCQ Generator
  */
-export async function generateMCQs(text) {
+export async function generateMCQs(text, language) {
   return askGemini(`
 Generate 10 multiple-choice questions from this document.
 
@@ -285,6 +294,9 @@ Requirements:
 - Mention the correct answer
 - Give a one-line explanation
 - Mix easy, medium, and difficult questions
+- Keep the option letters A, B, C, and D unchanged.
+
+${languageInstruction(language)}
 
 PDF:
 
@@ -295,7 +307,7 @@ ${text}
 /**
  * Interview Questions
  */
-export async function generateInterviewQuestions(text) {
+export async function generateInterviewQuestions(text, language) {
   return askGemini(`
 Generate interview questions from this document.
 
@@ -305,6 +317,8 @@ Requirements:
 - 5 Advanced questions
 - Include short expected answers
 
+${languageInstruction(language)}
+
 PDF:
 
 ${text}
@@ -313,7 +327,7 @@ ${text}
 /**
  * Flashcards Generator
  */
-export async function generateFlashcards(text) {
+export async function generateFlashcards(text, language) {
   return askGemini(`
 You are an expert study assistant.
 
@@ -327,6 +341,9 @@ Requirements:
 - Keep answers short (1–3 sentences).
 - Cover definitions, concepts, formulas, and key facts.
 - Do not include any text outside the flashcards.
+- Keep the "Q:" and "A:" prefixes exactly as written in English.
+
+${languageInstruction(language)}
 
 Format exactly like this:
 

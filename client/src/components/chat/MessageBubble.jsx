@@ -31,7 +31,7 @@ import {
 } from "./speech";
 
 const iconBtn =
-  "rounded-md p-1.5 text-faint transition-all hover:bg-surface-2 hover:text-ink opacity-50 group-hover:opacity-100 focus:opacity-100";
+  "rounded-md p-1.5 text-faint transition-colors hover:bg-surface-2 hover:text-ink opacity-50 group-hover:opacity-100 focus:opacity-100";
 
 const ActionButton = ({ label, active, danger, onClick, children }) => (
   <button
@@ -162,10 +162,23 @@ export default function MessageBubble({
             <textarea
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (
+                  e.key === "Enter" &&
+                  !e.shiftKey &&
+                  !e.nativeEvent.isComposing
+                ) {
+                  e.preventDefault();
+                  if (draft.trim()) saveEdit();
+                }
+              }}
               rows={Math.min(12, Math.max(3, draft.split("\n").length + 1))}
               className="w-full resize-none bg-transparent text-sm text-ink outline-none placeholder:text-faint"
               autoFocus
             />
+            <p className="mt-1 text-[11px] text-faint">
+              Enter saves &amp; regenerates · Shift+Enter for a new line
+            </p>
             <div className="mt-2 flex items-center justify-end gap-2">
               <Button
                 size="sm"

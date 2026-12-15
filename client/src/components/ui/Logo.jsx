@@ -27,7 +27,7 @@ export default function Logo({
 
   const content = (
     <>
-      <LogoMark className={clsx("shrink-0 text-ink", current.mark)} />
+      <LogoMark decorative className={clsx("shrink-0 text-ink", current.mark)} />
 
       {!compact && (
         <div className="min-w-0">

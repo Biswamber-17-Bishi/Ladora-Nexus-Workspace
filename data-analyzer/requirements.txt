@@ -5,3 +5,8 @@ pandas
 numpy
 openpyxl
 matplotlib
+xlrd
+pypdf
+pdfplumber
+python-docx
+google-genai

@@ -11,6 +11,7 @@ export const generateEmailController = async (req, res) => {
       purpose,
       context,
       tone,
+      language,
     } = req.body;
 
     // Purpose is the minimum required field
@@ -26,6 +27,7 @@ export const generateEmailController = async (req, res) => {
       purpose: purpose.trim(),
       context: context?.trim() || "",
       tone: tone?.trim() || "Professional",
+      language,
     });
 
     // ==========================

@@ -6,6 +6,7 @@ import cookieParser from "cookie-parser";
 
 import authRoutes from "./routes/auth.routes.js";
 import userRoutes from "./routes/user.routes.js";
+import billingRoutes from "./routes/billing.routes.js";
 import chatRoutes from "./routes/chat.routes.js";
 import pdfRoutes from "./routes/pdf.routes.js";
 import translatorRoutes from "./routes/translator.routes.js";
@@ -22,6 +23,10 @@ import emailAIRoutes from "./routes/emailAI.routes.js";
 
 // Voice Assistant Routes
 import voiceRoutes from "./routes/voice.routes.js";
+
+// Data Cleaning workspace gateway (authenticated, Express → FastAPI)
+import laddloRoutes from "./routes/laddlo.routes.js";
+import laddloAssistantRoutes from "./routes/laddloAssistant.routes.js";
 
 const app = express();
 
@@ -52,6 +57,7 @@ app.use("/uploads", express.static("uploads"));
 // =======================
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
+app.use("/api/billing", billingRoutes);
 app.use("/api/chat", chatRoutes);
 app.use("/api/pdf", pdfRoutes);
 app.use("/api/translator", translatorRoutes);
@@ -66,6 +72,16 @@ app.use("/api/email", emailAIRoutes);
 // Voice Assistant Routes
 // =======================
 app.use("/api/voice", voiceRoutes);
+
+// =======================
+// Laddlo global guide (public on landing, optional auth on dashboard)
+// =======================
+app.use("/api/laddlo/assistant", laddloAssistantRoutes);
+
+// =======================
+// Data Cleaning gateway (authenticated, Express → FastAPI)
+// =======================
+app.use("/api/laddlo", laddloRoutes);
 
 // =======================
 // Resume Routes

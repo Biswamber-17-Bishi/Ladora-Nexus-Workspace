@@ -1,9 +1,8 @@
 import { motion } from "framer-motion";
-import { Link } from "react-router-dom";
-import { ShieldCheck, Layout, Zap, Lock } from "lucide-react";
+import { ShieldCheck, Layout, Zap, Lock, ArrowRight } from "lucide-react";
 
 import SectionHeader from "../components/shared/SectionHeader";
-import Button from "../components/ui/Button";
+import ButtonLink from "../components/ui/ButtonLink";
 
 const benefits = [
   {
@@ -50,11 +49,9 @@ export default function TechStack() {
             />
 
             <div className="mt-8">
-              <Link to="/register">
-                <Button size="lg" rightIcon={<span aria-hidden="true">→</span>}>
-                  Create your workspace
-                </Button>
-              </Link>
+              <ButtonLink to="/register" size="lg" rightIcon={<ArrowRight size={16} />}>
+                Create your workspace
+              </ButtonLink>
             </div>
           </div>
 

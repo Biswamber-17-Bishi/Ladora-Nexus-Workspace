@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Outlet } from "react-router-dom";
 
 import Sidebar from "../components/dashboard/Sidebar";
@@ -7,8 +7,26 @@ import Topbar from "../components/dashboard/Topbar";
 export default function MainLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
+  // While the mobile drawer is open: lock background scroll and let Escape
+  // dismiss it. Mirrors the public Navbar so behavior is predictable.
+  useEffect(() => {
+    if (!sidebarOpen) return;
+
+    const onKey = (e) => {
+      if (e.key === "Escape") setSidebarOpen(false);
+    };
+
+    document.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+    };
+  }, [sidebarOpen]);
+
   return (
-    <div className="flex min-h-screen bg-bg text-ink">
+    <div className="flex min-h-dvh bg-bg text-ink">
       {/* Desktop sidebar + mobile drawer */}
       <Sidebar
         open={sidebarOpen}

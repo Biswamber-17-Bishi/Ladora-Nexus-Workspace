@@ -49,7 +49,12 @@ export default function Footer() {
             <ul className="mt-4 space-y-2.5">
               {modules.map((module) => (
                 <li key={module.title}>
-                  <span className="text-sm text-muted">{module.title}</span>
+                  <Link
+                    to={module.path}
+                    className="text-sm text-muted transition-colors hover:text-ink"
+                  >
+                    {module.title}
+                  </Link>
                 </li>
               ))}
             </ul>

@@ -21,8 +21,9 @@ export default function LandingPage() {
         <About />
         <TechStack />
         <Contact />
-        <Footer />
       </main>
+
+      <Footer />
     </>
   );
 }

@@ -1,7 +1,6 @@
-import { createContext, useContext, useEffect, useState } from "react";
-import { getProfile } from "../services/authService";
-
-const AuthContext = createContext();
+import { useEffect, useState } from "react";
+import { getProfile, logoutUser } from "../services/authService";
+import { AuthContext } from "./auth";
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
@@ -41,10 +40,17 @@ export const AuthProvider = ({ children }) => {
     setUser(userData);
   };
 
+  // Merge server-returned profile changes into the cached user.
+  const updateUser = (patch) => {
+    setUser((current) => (current ? { ...current, ...patch } : current));
+  };
+
   // ==========================
   // Logout
   // ==========================
   const logout = () => {
+    // Best effort audit entry; never block the UI on it.
+    logoutUser().catch(() => {});
     localStorage.removeItem("token");
     setUser(null);
   };
@@ -56,11 +62,10 @@ export const AuthProvider = ({ children }) => {
         loading,
         login,
         logout,
+        updateUser,
       }}
     >
       {children}
     </AuthContext.Provider>
   );
 };
-
-export const useAuth = () => useContext(AuthContext);

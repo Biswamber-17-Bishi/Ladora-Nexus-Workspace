@@ -17,7 +17,7 @@ export const dictationSupported = () =>
   typeof window !== "undefined" &&
   !!(window.SpeechRecognition || window.webkitSpeechRecognition);
 
-export default function useDictation({ getValue, onTranscript } = {}) {
+export default function useDictation({ getValue, onTranscript, lang } = {}) {
   const [listening, setListening] = useState(false);
   const [levels, setLevels] = useState(() => Array(BAR_COUNT).fill(0));
   const [error, setError] = useState("");
@@ -29,10 +29,10 @@ export default function useDictation({ getValue, onTranscript } = {}) {
   const audioCtxRef = useRef(null);
   const rafRef = useRef(null);
   const frameRef = useRef(0);
-  const cbRef = useRef({ getValue, onTranscript });
+  const cbRef = useRef({ getValue, onTranscript, lang });
 
   useEffect(() => {
-    cbRef.current = { getValue, onTranscript };
+    cbRef.current = { getValue, onTranscript, lang };
   });
 
   const teardownAudio = () => {
@@ -111,7 +111,7 @@ export default function useDictation({ getValue, onTranscript } = {}) {
     }
 
     const rec = new SR();
-    rec.lang = navigator.language || "en-US";
+    rec.lang = cbRef.current.lang || navigator.language || "en-US";
     rec.continuous = true;
     rec.interimResults = true;
 

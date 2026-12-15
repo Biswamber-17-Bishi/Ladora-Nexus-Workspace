@@ -1,4 +1,5 @@
 import BASE_URL from "./api";
+import { getOutputLanguage } from "../lib/outputLanguage";
 
 const getToken = () => localStorage.getItem("token");
 
@@ -125,6 +126,7 @@ export const generateAISummary = async ({
       jobTitle,
       experience,
       skills,
+      language: getOutputLanguage(),
     }),
   });
 
@@ -149,6 +151,7 @@ export const generateAIExperience = async ({
       company,
       role,
       duration,
+      language: getOutputLanguage(),
     }),
   });
 
@@ -171,6 +174,7 @@ export const generateAISkills = async ({
     body: JSON.stringify({
       jobTitle,
       summary,
+      language: getOutputLanguage(),
     }),
   });
 
@@ -193,6 +197,7 @@ export const generateAIProject = async ({
     body: JSON.stringify({
       title,
       technologies,
+      language: getOutputLanguage(),
     }),
   });
 
@@ -209,7 +214,10 @@ export const analyzeResume = async (resumeData) => {
       "Content-Type": "application/json",
       Authorization: `Bearer ${getToken()}`,
     },
-    body: JSON.stringify(resumeData),
+    body: JSON.stringify({
+      ...resumeData,
+      language: getOutputLanguage(),
+    }),
   });
 
   return await response.json();
@@ -234,6 +242,7 @@ export const generateCoverLetter = async ({
       jobTitle,
       jobDescription,
       resume,
+      language: getOutputLanguage(),
     }),
   });
 

@@ -7,6 +7,7 @@ export const generateCoverLetterController = async (req, res) => {
       jobTitle,
       jobDescription,
       resume,
+      language,
     } = req.body;
 
     if (!company || !jobTitle || !resume) {
@@ -22,6 +23,7 @@ export const generateCoverLetterController = async (req, res) => {
       jobTitle,
       jobDescription,
       resume,
+      language,
     });
 
     return res.status(200).json({

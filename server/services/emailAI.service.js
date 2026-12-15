@@ -1,5 +1,6 @@
 import { GoogleGenAI } from "@google/genai";
 import { GEMINI_TEXT_MODEL } from "../config/geminiModel.js";
+import { languageInstruction } from "../utils/language.js";
 
 const ai = new GoogleGenAI({
   apiKey: process.env.GEMINI_API_KEY,
@@ -13,6 +14,7 @@ export const generateEmail = async ({
   purpose,
   context,
   tone,
+  language,
 }) => {
   try {
     const prompt = `
@@ -32,6 +34,8 @@ ${context || "No additional context provided"}
 Tone:
 ${tone || "Professional"}
 
+${languageInstruction(language)}
+
 Requirements:
 - Generate a suitable email subject.
 - Write a clear and natural email body.
@@ -42,6 +46,7 @@ Requirements:
 - Do not use bullet points unless genuinely necessary.
 - Do not invent names, companies, dates, or facts not provided by the user.
 - Do not include explanations before or after the email.
+- Keep the "SUBJECT:" and "BODY:" labels exactly as written in English.
 
 Return the response exactly in this format:
 

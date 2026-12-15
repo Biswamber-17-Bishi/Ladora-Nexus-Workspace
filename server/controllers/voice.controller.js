@@ -8,6 +8,7 @@ export const generateVoiceResponseController = async (req, res) => {
     const {
       message,
       conversation = [],
+      language,
     } = req.body;
 
     // ==========================
@@ -36,6 +37,7 @@ export const generateVoiceResponseController = async (req, res) => {
     const reply = await generateVoiceResponse({
       message,
       conversation,
+      language,
     });
 
     return res.status(200).json({

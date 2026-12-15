@@ -1,4 +1,5 @@
 import BASE_URL from "./api";
+import { getOutputLanguage } from "../lib/outputLanguage";
 
 const API_URL = `${BASE_URL}/chat`;
 
@@ -144,17 +145,33 @@ const streamRequest = async (path, body, handlers, signal) => {
   return final;
 };
 
-// Send a message (streaming)
+// Send a message (streaming). The reply language is read from the shared
+// preference so every entry point (composer, regenerate, edit) agrees.
 export const sendMessageStream = (chatId, body, handlers, signal) =>
-  streamRequest(`/${chatId}/message?stream=1`, body, handlers, signal);
+  streamRequest(
+    `/${chatId}/message?stream=1`,
+    { ...body, language: getOutputLanguage() },
+    handlers,
+    signal
+  );
 
 // Edit a user message (truncates after it, regenerates — streaming)
 export const editMessageStream = (chatId, msgId, body, handlers, signal) =>
-  streamRequest(`/${chatId}/messages/${msgId}/edit?stream=1`, body, handlers, signal);
+  streamRequest(
+    `/${chatId}/messages/${msgId}/edit?stream=1`,
+    { ...body, language: getOutputLanguage() },
+    handlers,
+    signal
+  );
 
 // Regenerate / retry the latest assistant reply (streaming)
 export const regenerateStream = (chatId, msgId, body, handlers, signal) =>
-  streamRequest(`/${chatId}/messages/${msgId}/regenerate?stream=1`, body, handlers, signal);
+  streamRequest(
+    `/${chatId}/messages/${msgId}/regenerate?stream=1`,
+    { ...body, language: getOutputLanguage() },
+    handlers,
+    signal
+  );
 
 // Which tools are genuinely available right now (real server probe)
 export const getToolsStatus = async () => {

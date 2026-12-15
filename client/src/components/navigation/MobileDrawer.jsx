@@ -1,8 +1,9 @@
+import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 
-import Button from "../ui/Button";
+import ButtonLink from "../ui/ButtonLink";
 
 const navItems = [
   { label: "Product", href: "#product" },
@@ -12,6 +13,23 @@ const navItems = [
 ];
 
 export default function MobileDrawer({ open, onClose }) {
+  const panelRef = useRef(null);
+
+  // Escape closes the drawer, matching the dashboard drawer's behavior.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
+  // Focus the panel on open so keyboard users enter the dialog.
+  useEffect(() => {
+    if (open) panelRef.current?.focus({ preventScroll: true });
+  }, [open]);
+
   return (
     <AnimatePresence>
       {open && (
@@ -30,14 +48,16 @@ export default function MobileDrawer({ open, onClose }) {
           {/* Panel */}
           <motion.div
             id="mobile-nav"
+            ref={panelRef}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-label="Navigation menu"
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.2, ease: "easeOut" }}
-            className="fixed inset-x-0 top-16 z-40 border-b border-line bg-bg/95 backdrop-blur-xl lg:hidden"
+            transition={{ type: "spring", bounce: 0, duration: 0.32 }}
+            className="fixed inset-x-0 top-16 z-40 border-b border-line bg-bg/95 outline-none backdrop-blur-xl lg:hidden"
           >
             <nav aria-label="Mobile" className="px-4 py-4 sm:px-6">
               <ul className="space-y-1">
@@ -63,11 +83,14 @@ export default function MobileDrawer({ open, onClose }) {
                   Sign in
                 </Link>
 
-                <Link to="/register" onClick={onClose}>
-                  <Button fullWidth rightIcon={<ArrowRight size={16} />}>
-                    Get started
-                  </Button>
-                </Link>
+                <ButtonLink
+                  to="/register"
+                  onClick={onClose}
+                  fullWidth
+                  rightIcon={<ArrowRight size={16} />}
+                >
+                  Get started
+                </ButtonLink>
               </div>
             </nav>
           </motion.div>

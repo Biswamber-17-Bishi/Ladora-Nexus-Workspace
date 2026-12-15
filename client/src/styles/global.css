@@ -21,7 +21,8 @@
   --color-line-soft: #1d2637;
   --color-ink: #f9fafb;
   --color-muted: #9ca3af;
-  --color-faint: #6b7280;
+  /* Slightly lifted so small "faint" text clears WCAG AA on dark surfaces. */
+  --color-faint: #7d8794;
   --color-accent: #3b82f6;
   --color-accent-strong: #2563eb;
   --color-cyan: #22d3ee;
@@ -46,6 +47,11 @@
    Base
    ================================= */
 
+/* Everything below sits in Tailwind's `base` layer so utilities
+   (`truncate`, `px-5`, `text-faint`, `min-w-[…]`, …) can override these
+   resets. Without the layer, unlayered base rules beat every utility. */
+@layer base {
+
 *,
 *::before,
 *::after {
@@ -56,12 +62,17 @@ html {
   scroll-behavior: smooth;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  /* Let native controls (selects, date pickers, scrollbars) render dark. */
+  color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
+  min-height: 100dvh;
 
   background-color: var(--color-bg);
   color: var(--color-ink);
@@ -78,23 +89,21 @@ body {
   width: 100%;
   min-width: 0;
   min-height: 100vh;
+  min-height: 100dvh;
   isolation: isolate;
 }
 
 /*
   Flex/grid children default to min-width:auto, which lets long text
   push layouts wider than the viewport. Neutralize globally.
+  `:where()` keeps specificity at zero so utilities like `min-w-[3rem]`
+  can still override it.
 */
-#root * {
+:where(#root) * {
   min-width: 0;
 }
 
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
+:where(h1, h2, h3, h4, h5, h6) {
   margin: 0;
   font-weight: 650;
   line-height: 1.15;
@@ -103,18 +112,26 @@ h6 {
   text-wrap: balance;
 }
 
-p {
+:where(p) {
   margin: 0;
   line-height: 1.65;
   color: var(--color-muted);
+  text-wrap: pretty;
 }
 
-strong,
-b {
+/* Light "paper" surfaces — resume templates, exported documents — must
+   not inherit the dark UI's ink tokens, or headings turn white on white.
+   Zero-specificity selectors keep colour utilities (text-blue-700, …) in
+   the utilities layer winning over this reset. */
+.resume-paper :where(h1, h2, h3, h4, h5, h6, p) {
+  color: inherit;
+}
+
+:where(strong, b) {
   font-weight: 650;
 }
 
-a {
+:where(a) {
   color: inherit;
   text-decoration: none;
 }
@@ -227,6 +244,422 @@ section[id] {
   background-clip: padding-box;
 }
 
+} /* /@layer base */
+
+/* ===============================
+   Module Color Composition
+   ---------------------------------------------------------------
+   Every product module owns a hue. Wrapping a page in
+   `<ModuleShell module="voice">` re-points these variables, so the
+   shared header icon, primary buttons, chips, focus rings and ambient
+   scenery all adopt that module's palette without per-page classes.
+   ================================= */
+
+:root {
+  --module: var(--color-accent);
+  --module-text: var(--color-cyan);
+  --module-2: var(--color-cyan);
+  --module-strong: var(--color-accent-strong);
+  --module-strong-hover: #1d4ed8;
+  --module-soft: rgb(59 130 246 / 0.14);
+  --module-soft-hover: rgb(59 130 246 / 0.22);
+  --module-ring: rgb(59 130 246 / 0.38);
+}
+
+[data-module="chat"] {
+  --module: #38bdf8;
+  --module-text: #7dd3fc;
+  --module-2: #818cf8;
+  --module-strong: #0369a1;
+  --module-strong-hover: #075985;
+  --module-soft: rgb(56 189 248 / 0.13);
+  --module-soft-hover: rgb(56 189 248 / 0.2);
+  --module-ring: rgb(56 189 248 / 0.38);
+}
+
+[data-module="pdf"] {
+  --module: #60a5fa;
+  --module-text: #93c5fd;
+  --module-2: #22d3ee;
+  --module-strong: #2563eb;
+  --module-strong-hover: #1d4ed8;
+  --module-soft: rgb(96 165 250 / 0.14);
+  --module-soft-hover: rgb(96 165 250 / 0.22);
+  --module-ring: rgb(96 165 250 / 0.38);
+}
+
+[data-module="resume"] {
+  --module: #2dd4bf;
+  --module-text: #5eead4;
+  --module-2: #38bdf8;
+  --module-strong: #0f766e;
+  --module-strong-hover: #115e59;
+  --module-soft: rgb(45 212 191 / 0.13);
+  --module-soft-hover: rgb(45 212 191 / 0.21);
+  --module-ring: rgb(45 212 191 / 0.36);
+}
+
+[data-module="translator"] {
+  --module: #818cf8;
+  --module-text: #a5b4fc;
+  --module-2: #38bdf8;
+  --module-strong: #4f46e5;
+  --module-strong-hover: #4338ca;
+  --module-soft: rgb(129 140 248 / 0.14);
+  --module-soft-hover: rgb(129 140 248 / 0.22);
+  --module-ring: rgb(129 140 248 / 0.38);
+}
+
+[data-module="image"] {
+  --module: #e879f9;
+  --module-text: #f5d0fe;
+  --module-2: #a78bfa;
+  --module-strong: #a21caf;
+  --module-strong-hover: #86198f;
+  --module-soft: rgb(232 121 249 / 0.14);
+  --module-soft-hover: rgb(232 121 249 / 0.22);
+  --module-ring: rgb(232 121 249 / 0.36);
+}
+
+[data-module="email"] {
+  --module: #fbbf24;
+  --module-text: #fde68a;
+  --module-2: #fb923c;
+  --module-strong: #b45309;
+  --module-strong-hover: #92400e;
+  --module-soft: rgb(251 191 36 / 0.13);
+  --module-soft-hover: rgb(251 191 36 / 0.21);
+  --module-ring: rgb(251 191 36 / 0.36);
+}
+
+[data-module="voice"] {
+  --module: #34d399;
+  --module-text: #6ee7b7;
+  --module-2: #22d3ee;
+  --module-strong: #047857;
+  --module-strong-hover: #065f46;
+  --module-soft: rgb(52 211 153 / 0.13);
+  --module-soft-hover: rgb(52 211 153 / 0.21);
+  --module-ring: rgb(52 211 153 / 0.36);
+}
+
+[data-module="data"] {
+  --module: #22d3ee;
+  --module-text: #67e8f9;
+  --module-2: #a78bfa;
+  --module-strong: #0e7490;
+  --module-strong-hover: #155e75;
+  --module-soft: rgb(34 211 238 / 0.13);
+  --module-soft-hover: rgb(34 211 238 / 0.21);
+  --module-ring: rgb(34 211 238 / 0.36);
+}
+
+[data-module="laddlo"] {
+  --module: #a3e635;
+  --module-text: #bef264;
+  --module-2: #22d3ee;
+  --module-strong: #4d7c0f;
+  --module-strong-hover: #3f6212;
+  --module-soft: rgb(163 230 53 / 0.13);
+  --module-soft-hover: rgb(163 230 53 / 0.21);
+  --module-ring: rgb(163 230 53 / 0.36);
+}
+
+/* Ambient scenery ------------------------------------------------- */
+
+.module-decor {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: 28px;
+  pointer-events: none;
+  /* The orbs bleed past the shell and get cut by `overflow: hidden`, which
+     leaves hard glow edges (very visible on short pages). Fade the scenery
+     at its boundary so the clipped blur dissolves instead of stopping. */
+  -webkit-mask-image:
+    linear-gradient(
+      to bottom,
+      transparent,
+      #000 72px,
+      #000 calc(100% - 72px),
+      transparent
+    ),
+    linear-gradient(
+      to right,
+      transparent,
+      #000 72px,
+      #000 calc(100% - 72px),
+      transparent
+    );
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(
+      to bottom,
+      transparent,
+      #000 72px,
+      #000 calc(100% - 72px),
+      transparent
+    ),
+    linear-gradient(
+      to right,
+      transparent,
+      #000 72px,
+      #000 calc(100% - 72px),
+      transparent
+    );
+  mask-composite: intersect;
+}
+
+.module-decor::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    120% 80% at 50% 0%,
+    rgb(255 255 255 / 0.035),
+    transparent 60%
+  );
+}
+
+.module-orb {
+  position: absolute;
+  border-radius: 9999px;
+  opacity: 0.4;
+  filter: blur(72px);
+  animation: module-drift 18s ease-in-out infinite alternate;
+}
+
+.module-orb-a {
+  top: -9rem;
+  right: -7rem;
+  width: 28rem;
+  height: 28rem;
+  background: radial-gradient(
+    circle at 35% 35%,
+    var(--module),
+    transparent 68%
+  );
+}
+
+.module-orb-b {
+  bottom: -11rem;
+  left: -9rem;
+  width: 24rem;
+  height: 24rem;
+  background: radial-gradient(
+    circle at 60% 40%,
+    var(--module-2),
+    transparent 68%
+  );
+  animation-delay: -7s;
+}
+
+.module-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgb(255 255 255 / 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.045) 1px, transparent 1px);
+  background-size: 46px 46px;
+  opacity: 0.5;
+  -webkit-mask-image: radial-gradient(
+    ellipse 80% 60% at 50% 0%,
+    #000 10%,
+    transparent 78%
+  );
+  mask-image: radial-gradient(
+    ellipse 80% 60% at 50% 0%,
+    #000 10%,
+    transparent 78%
+  );
+}
+
+/* Module-aware primitives --------------------------------------- */
+
+.module-icon {
+  background: var(--module-soft);
+  color: var(--module-text);
+  box-shadow: inset 0 0 0 1px var(--module-ring);
+}
+
+.module-surface {
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  background:
+    linear-gradient(158deg, rgb(255 255 255 / 0.035), transparent 55%),
+    var(--color-surface-1);
+}
+
+.module-surface-soft {
+  border: 1px solid var(--color-line-soft);
+  border-radius: var(--radius-card);
+  background: rgb(255 255 255 / 0.02);
+}
+
+.module-btn {
+  background: var(--module-strong);
+  color: #ffffff;
+}
+
+.module-btn:hover {
+  background: var(--module-strong-hover);
+}
+
+.module-chip {
+  border: 1px solid var(--module-ring);
+  background: var(--module-soft);
+  color: var(--module-text);
+}
+
+.module-chip-hover:hover {
+  background: var(--module-soft-hover);
+}
+
+.module-text {
+  color: var(--module-text);
+}
+
+.module-soft-bg {
+  background: var(--module-soft);
+}
+
+.module-ring {
+  border-color: var(--module-ring);
+}
+
+.module-divider {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--module-ring),
+    transparent
+  );
+}
+
+/* Voice call visuals --------------------------------------------- */
+
+.voice-orb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle at 34% 28%,
+    var(--module),
+    var(--module-strong) 56%,
+    #041310 100%
+  );
+  box-shadow:
+    0 0 90px var(--module-soft),
+    inset 0 0 70px rgb(255 255 255 / 0.1);
+}
+
+.voice-orb::before,
+.voice-orb::after {
+  content: "";
+  position: absolute;
+  inset: -10%;
+  border-radius: inherit;
+  border: 1px solid var(--module-ring);
+  animation: voice-pulse 3.6s ease-out infinite;
+}
+
+.voice-orb::after {
+  animation-delay: 1.8s;
+}
+
+.voice-orb[data-live="true"] {
+  animation: voice-breathe 2.6s ease-in-out infinite;
+}
+
+.voice-orb[data-live="true"]::before,
+.voice-orb[data-live="true"]::after {
+  animation-duration: 1.7s;
+}
+
+.voice-bar {
+  width: 3px;
+  border-radius: 9999px;
+  background: var(--module-text);
+  transform-origin: center;
+}
+
+.voice-bar[data-live="true"] {
+  animation: voice-wave 1.05s ease-in-out infinite;
+}
+
+/* Loading skeleton ----------------------------------------------- */
+
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--color-surface-2);
+}
+
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgb(255 255 255 / 0.07),
+    transparent
+  );
+  animation: shimmer 1.6s infinite;
+}
+
+@keyframes module-drift {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(-2.5rem, 2rem, 0) scale(1.12);
+  }
+}
+
+@keyframes voice-pulse {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.75;
+  }
+  70% {
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+}
+
+@keyframes voice-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.035);
+  }
+}
+
+@keyframes voice-wave {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
 /* ===============================
    Shared Utilities
    ================================= */
@@ -285,5 +718,33 @@ section[id] {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* ===============================
+   Other accessibility preferences
+   ================================= */
+
+/* Frosted materials become solid so text stays legible. */
+@media (prefers-reduced-transparency: reduce) {
+  .backdrop-blur,
+  .backdrop-blur-sm,
+  .backdrop-blur-md,
+  .backdrop-blur-lg,
+  .backdrop-blur-xl,
+  .backdrop-blur-2xl,
+  .backdrop-blur-3xl {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
+
+/* Stronger borders and text when the user asks for more contrast. */
+@media (prefers-contrast: more) {
+  :root {
+    --color-line: #3b4a63;
+    --color-line-soft: #2c3a52;
+    --color-muted: #c7d2e0;
+    --color-faint: #a3b1c4;
   }
 }
